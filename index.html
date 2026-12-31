@@ -227,6 +227,7 @@
 </head>
 <body>
   <div id="makeWatermark" aria-hidden="true"></div>
+  <audio id="bgMusic" src="intro.mp3" loop preload="auto"></audio>
 
   <header>
     <div class="brand">
@@ -378,12 +379,9 @@
           <span class="pill" onclick="fillSample('2019','Honda','CR-V','1.5L Turbo','no comm U0100 warning lights')">CAN No-Comm</span>
         </div>
 
-        <div class="theme-bar">
-          <span class="muted">&#127925; Industrial Bay Intro Theme</span>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <button id="btnThemeToggle" class="sm info" onclick="toggleThemeMusic()">&#9654; Play Intro Synth</button>
-            <a class="pill yt" style="margin:0;" href="https://www.youtube.com/results?search_query=Brad+Fiedel+Terminator+Theme+Official" target="_blank">&#9654; Brad Fiedel on YouTube</a>
-          </div>
+        <div id="themeBar" class="theme-bar hidden">
+          <span class="muted">&#127925; Bay Intro Audio (<code>intro.mp3</code>)</span>
+          <button id="btnAudioToggle" class="sm info" onclick="toggleIntroAudio()">&#9654; Play</button>
         </div>
 
         <div class="fine-print">Designed by Big Daddy Matty.</div>
@@ -594,118 +592,54 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiMsg = null;
 
-    // ====== DARK INDUSTRIAL BAY SYNTH THEME (WEB AUDIO API) ======
-    let audioCtx = null;
-    let themePlaying = false;
-    let themeTimer = null;
-    let themeMutedByUser = false;
-    let stepTick = 0;
+    // ====== CLEAN INTRO.MP3 PLAYER (AUTO-HIDES IF NO INTRO.MP3 UPLOADED) ======
+    let introAvailable = false;
+    let introMuted = false;
+    const bgAudio = $("bgMusic");
 
-    function playMetallicHit(ctx, time, accent = false) {
-      const len = ctx.sampleRate * 0.14;
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (accent ? 0.045 : 0.025)));
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
+    bgAudio.addEventListener("canplay", () => {
+      introAvailable = true;
+      $("themeBar").classList.remove("hidden");
+      if (!introMuted && !$("intakeView").classList.contains("hidden")) {
+        tryPlayIntroAudio();
+      }
+    });
 
-      const bp = ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.setValueAtTime(accent ? 520 : 1200, time);
-      bp.Q.value = accent ? 3.5 : 2.0;
+    bgAudio.addEventListener("error", () => {
+      introAvailable = false;
+      $("themeBar").classList.add("hidden");
+    });
 
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(accent ? 0.22 : 0.1, time);
-      g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
-
-      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
-      src.start(time);
-
-      if (accent) {
-        const thud = ctx.createOscillator();
-        const tg = ctx.createGain();
-        thud.type = "triangle";
-        thud.frequency.setValueAtTime(115, time);
-        thud.frequency.exponentialRampToValueAtTime(38, time + 0.15);
-        tg.gain.setValueAtTime(0.24, time);
-        tg.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
-        thud.connect(tg); tg.connect(ctx.destination);
-        thud.start(time); thud.stop(time + 0.16);
+    function tryPlayIntroAudio() {
+      if (!introAvailable || introMuted) return;
+      bgAudio.volume = 0.55;
+      const p = bgAudio.play();
+      if (p && p.then) {
+        p.then(() => { $("btnAudioToggle").innerHTML = "&#9724; Mute"; })
+         .catch(() => { $("btnAudioToggle").innerHTML = "&#9654; Play"; });
       }
     }
 
-    function playSynthPad(ctx, time, freq, dur = 0.9) {
-      [-0.004, 0.004].forEach(det => {
-        const osc = ctx.createOscillator();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(freq * (1 + det), time);
-        const lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.setValueAtTime(520, time);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.001, time);
-        g.gain.linearRampToValueAtTime(0.055, time + 0.12);
-        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
-        osc.connect(lp); lp.connect(g); g.connect(ctx.destination);
-        osc.start(time); osc.stop(time + dur + 0.05);
-      });
+    function stopIntroAudio() {
+      if (!bgAudio.paused) bgAudio.pause();
+      if ($("btnAudioToggle")) $("btnAudioToggle").innerHTML = "&#9654; Play";
     }
 
-    function startThemeMusic() {
-      if (themePlaying) return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      themePlaying = true;
-      $("btnThemeToggle").innerHTML = "&#9724; Mute Intro Synth";
-
-      // Industrial rhythm + dark minor synth pulse (D minor atmospheric progression)
-      const bassNotes = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
-      const leadNotes = [293.66, 329.63, 349.23, 329.63, 293.66, 261.63, 220.00, 293.66];
-      const pattern = [1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1]; // 13-step driving pulse
-
-      themeTimer = setInterval(() => {
-        if (!themePlaying || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const p = pattern[stepTick % pattern.length];
-        if (p === 1) {
-          const isAccent = (stepTick % pattern.length === 0) || (stepTick % pattern.length === 5);
-          playMetallicHit(audioCtx, now, isAccent);
-        }
-        if (stepTick % 13 === 0) {
-          const bFreq = bassNotes[Math.floor(stepTick / 13) % bassNotes.length];
-          playSynthPad(audioCtx, now, bFreq, 1.8);
-        }
-        if (stepTick % 6 === 0) {
-          const lFreq = leadNotes[Math.floor(stepTick / 6) % leadNotes.length];
-          playSynthPad(audioCtx, now, lFreq, 0.95);
-        }
-        stepTick++;
-      }, 165);
-    }
-
-    function stopThemeMusic() {
-      themePlaying = false;
-      if (themeTimer) { clearInterval(themeTimer); themeTimer = null; }
-      if ($("btnThemeToggle")) $("btnThemeToggle").innerHTML = "&#9654; Play Intro Synth";
-    }
-
-    function toggleThemeMusic() {
-      if (themePlaying) {
-        themeMutedByUser = true;
-        stopThemeMusic();
+    function toggleIntroAudio() {
+      if (!bgAudio.paused) {
+        introMuted = true;
+        stopIntroAudio();
       } else {
-        themeMutedByUser = false;
-        startThemeMusic();
+        introMuted = false;
+        tryPlayIntroAudio();
       }
     }
 
-    // Auto-start gently on first user tap anywhere on the first menu (Chrome requirement)
-    $("intakeView").addEventListener("pointerdown", (e) => {
-      if (e.target && e.target.id === "btnThemeToggle") return;
-      if (!themeMutedByUser && !themePlaying && !$("intakeView").classList.contains("hidden")) {
-        startThemeMusic();
+    // Start intro.mp3 on first touch/keypress anywhere on home page if Chrome blocked cold autoplay
+    document.addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.id === "btnAudioToggle") return;
+      if (introAvailable && !introMuted && bgAudio.paused && !$("intakeView").classList.contains("hidden")) {
+        tryPlayIntroAudio();
       }
     });
 
@@ -734,7 +668,7 @@
       $("diagView").classList.add("hidden");
       $("btnNewConcern").classList.add("hidden");
       $("intakeView").classList.remove("hidden");
-      if (!themeMutedByUser) startThemeMusic();
+      if (!introMuted) tryPlayIntroAudio();
     }
     function collapseAllPanels() {
       document.querySelectorAll("details.start-collapsed").forEach(d => d.removeAttribute("open"));
@@ -1285,7 +1219,7 @@
             concern = $("inConcern").value.trim();
 
       if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
-      stopThemeMusic();
+      stopIntroAudio();
       updateMakeLogo(make);
 
       activeCase = { year, make, model, engine, concern, vin: activeCase.vin || "" };
