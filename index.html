@@ -89,6 +89,26 @@
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; backdrop-filter: blur(4px); }
     .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 
+    details.collapsible { padding: 0; overflow: hidden; }
+    details.collapsible > summary.collapse-head {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      user-select: none;
+    }
+    details.collapsible > summary.collapse-head::-webkit-details-marker { display: none; }
+    .collapse-title { display: flex; align-items: center; gap: 8px; }
+    .chev { color: var(--amber); font-size: 0.82rem; transition: transform 0.2s ease; display: inline-block; }
+    details.collapsible[open] > summary .chev { transform: rotate(90deg); }
+    details.collapsible[open] > summary { border-bottom: 1px solid var(--border); background: rgba(28, 35, 45, 0.45); }
+    .collapse-body { padding: 14px; }
+
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
@@ -110,6 +130,15 @@
     .alert.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
     .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
     .alert.ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
+
+    .ai-insight {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.08);
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
 
     .chat-thread {
       max-height: 430px;
@@ -156,7 +185,7 @@
     .complaint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #1e2633; }
     .complaint-body { font-size: 0.87rem; color: #d0d7de; }
     .complaint-body mark { background: rgba(245,158,11,0.28); color: #fde68a; padding: 0 3px; border-radius: 3px; }
-    details summary { cursor: pointer; color: var(--cyan); font-size: 0.8rem; margin-top: 6px; }
+    details.report-more summary { cursor: pointer; color: var(--cyan); font-size: 0.8rem; margin-top: 6px; }
 
     .svg-wrap { background: #090d13; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
     .svg-wrap svg { width: 100%; min-width: 310px; height: auto; display: block; }
@@ -190,11 +219,10 @@
   </header>
 
   <div class="container">
-    <!-- SHOP PIN & SETTINGS PANEL -->
     <section id="settingsView" class="card hidden">
       <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY CONNECTED</span></h2>
       <p class="muted" style="margin-top:0;">
-        Your app is connected to your private Cloudflare AI relay (<code>techdiag-ai.mattchugee.workers.dev</code>). Enter your Shop PIN once per device to unlock Organic AI Chat.
+        Connected to your private Cloudflare AI relay (<code>techdiag-ai.mattchugee.workers.dev</code>). Enter your Shop PIN once per device to unlock Organic AI across all tabs.
       </p>
       <div class="grid-2">
         <div class="field">
@@ -212,7 +240,6 @@
       </div>
     </section>
 
-    <!-- BAY CALCULATORS & SCOPE GUIDE -->
     <section id="toolsView" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">Bay Calculators &amp; Scope Guide</h2>
@@ -290,7 +317,6 @@
       </div>
     </section>
 
-    <!-- VIEW 1: CLEAN OPENING INTAKE -->
     <section id="intakeView" class="intake-wrap">
       <div class="card">
         <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA + AI</span></h2>
@@ -332,7 +358,6 @@
       </div>
     </section>
 
-    <!-- VIEW 2: ACTIVE GUIDED DIAGNOSIS -->
     <section id="diagView" class="hidden">
       <div class="card" style="padding:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
@@ -354,7 +379,6 @@
       </div>
 
       <div class="grid-2">
-        <!-- LEFT COLUMN -->
         <div>
           <div class="card">
             <h2>
@@ -362,7 +386,6 @@
               <span id="diagModeTag" class="tag">CONNECTING AI...</span>
             </h2>
 
-            <!-- Inline Shop PIN Unlock Box (Shown only if PIN missing or wrong) -->
             <div id="pinUnlockBox" class="alert warn hidden">
               <strong>Enter Shop PIN to Unlock Organic AI Chat</strong>
               <div class="muted" style="margin:4px 0 8px;">Your PIN saves on this phone/tablet so you only enter it once.</div>
@@ -408,35 +431,95 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN -->
         <div>
-          <div class="card">
-            <h2>Exploded Views &amp; Part Locations <span class="tag">LOCATOR + OEM</span></h2>
-            <div id="partLocBox" class="muted">Loading part locations...</div>
-          </div>
+          <details id="secVin" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Verify VIN (Exact Model &amp; Engine)</span>
+              <span id="tagVin" class="tag">OPTIONAL</span>
+            </summary>
+            <div class="collapse-body">
+              <p class="muted" style="margin-top:0;">Enter the 17-character VIN to decode exact displacement, engine family, trim, fuel architecture, and drive type from NHTSA.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <input id="verifyVinInput" maxlength="17" style="flex:1; min-width:190px; text-transform:uppercase;" placeholder="17-Character VIN..." />
+                <button class="primary sm" onclick="decodeAndVerifyVin()">Decode VIN</button>
+              </div>
+              <div id="vinDecodeResult" class="muted">No VIN decoded yet for this RO.</div>
+            </div>
+          </details>
 
-          <div class="card">
-            <h2>Concern Wiring Diagram &amp; Test Points <span class="tag">SCHEMATIC</span></h2>
-            <div id="wiringTabBar" style="margin-bottom:8px;"></div>
-            <div id="wiringBox"></div>
-          </div>
+          <details id="secExploded" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Exploded Views &amp; Part Locations</span>
+              <span id="tagExploded" class="tag">LOCATOR + OEM</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiLocInsight" class="ai-insight hidden"></div>
+              <div id="partLocBox" class="muted">Loading part locations...</div>
+            </div>
+          </details>
 
-          <div class="card">
-            <h2>Web Findings &amp; TSB Search <span class="tag">LIVE WEB</span></h2>
-            <div id="webResultsBox" class="muted">Searching web...</div>
-          </div>
+          <details id="secWiring" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Concern Wiring Diagram &amp; Test Points</span>
+              <span id="tagWiring" class="tag">SCHEMATIC</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiWiringInsight" class="ai-insight hidden"></div>
+              <div id="wiringTabBar" style="margin-bottom:8px;"></div>
+              <div id="wiringBox"></div>
+            </div>
+          </details>
 
-          <div class="card">
-            <h2>Common Field Complaints <span id="nhtsaCountTag" class="tag">NHTSA</span></h2>
-            <div id="nhtsaFilterBar" style="margin-bottom:8px;"></div>
-            <div id="nhtsaComplaintsBox" class="muted">Loading NHTSA records...</div>
-          </div>
+          <details id="secWeb" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Web Findings &amp; TSB Search</span>
+              <span id="tagWeb" class="tag">LIVE WEB</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiWebInsight" class="ai-insight hidden"></div>
+              <div id="webResultsBox" class="muted">Searching web...</div>
+              <button class="sm info" style="margin-top:8px;" onclick="aiDeepDiveTab('web')">&#10024; Ask AI to Analyze Web Findings</button>
+              <div id="aiWebDeepDive" style="margin-top:8px;"></div>
+            </div>
+          </details>
 
-          <div class="card">
-            <h3>Your Saved Fixes &amp; Recalls</h3>
-            <div id="shopFixesBox" style="margin-bottom:10px;"></div>
-            <div id="recallsBox" class="muted"></div>
-          </div>
+          <details id="secComplaints" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Common Field Complaints</span>
+              <span id="nhtsaCountTag" class="tag">NHTSA</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiComplaintInsight" class="ai-insight hidden"></div>
+              <div id="nhtsaFilterBar" style="margin-bottom:8px;"></div>
+              <div id="nhtsaComplaintsBox" class="muted">Loading NHTSA records...</div>
+              <button class="sm info" style="margin-top:8px;" onclick="aiDeepDiveTab('complaints')">&#10024; AI Identify Top Concerning Complaints</button>
+              <div id="aiComplaintsDeepDive" style="margin-top:8px;"></div>
+            </div>
+          </details>
+
+          <details id="secRecalls" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Open Recalls</span>
+              <span id="recallsCountTag" class="tag">0 RECALLS</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiRecallInsight" class="ai-insight hidden"></div>
+              <div id="recallsBox" class="muted">Loading recalls...</div>
+              <button class="sm info" style="margin-top:8px;" onclick="aiDeepDiveTab('recalls')">&#10024; AI Check If Recalls Relate to Concern</button>
+              <div id="aiRecallsDeepDive" style="margin-top:8px;"></div>
+            </div>
+          </details>
+
+          <details id="secSavedFixes" class="card collapsible">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Your Saved Fixes</span>
+              <span id="savedFixCountTag" class="tag">0 SAVED</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="aiSavedInsight" class="ai-insight hidden"></div>
+              <div id="shopFixesBox" class="muted">No saved fixes yet.</div>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -451,10 +534,12 @@
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
 
-    let activeCase = { year: "", make: "", model: "", engine: "", concern: "" };
+    let activeCase = { year: "", make: "", model: "", engine: "", concern: "", vin: "" };
     let chatMessages = [];
     let liveWebContext = [];
     let liveNhtsaContext = [];
+    let allRecalls = [];
+    let matchingSavedFixes = [];
     let rankedCauses = [];
     let useAiMode = false;
     let allNhtsaComplaints = [];
@@ -484,6 +569,9 @@
     }
     function resetToIntake() {
       $("diagView").classList.add("hidden"); $("btnNewConcern").classList.add("hidden"); $("intakeView").classList.remove("hidden");
+    }
+    function collapseAllPanels() {
+      document.querySelectorAll("details.collapsible").forEach(d => d.removeAttribute("open"));
     }
     function extractKeywords(concern) {
       const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
@@ -604,6 +692,70 @@
           <text x="150" y="102" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="32" letter-spacing="3" fill="${stroke}">${esc(makeRaw.trim().toUpperCase().slice(0, 12))}</text>`;
       }
       box.innerHTML = `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>`;
+    }
+
+    let decodedVinData = null;
+    async function decodeAndVerifyVin() {
+      const vin = $("verifyVinInput").value.trim().toUpperCase();
+      $("verifyVinInput").value = vin;
+      if (vin.length !== 17 || /[IOQ]/.test(vin)) {
+        $("vinDecodeResult").innerHTML = `<div class="alert danger">Enter a valid 17-character VIN (letters I, O, Q are not used).</div>`;
+        return;
+      }
+      $("vinDecodeResult").textContent = "Decoding exact vehicle specs from NHTSA vPIC...";
+      try {
+        const res = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`);
+        const data = await res.json();
+        const r = data.Results?.[0] || {};
+        if (!r.Make && !r.ModelYear) throw new Error(r.ErrorText || "VIN not found");
+
+        const engParts = [
+          r.DisplacementL ? `${parseFloat(r.DisplacementL).toFixed(1)}L` : "",
+          r.EngineCylinders ? `${r.EngineCylinders}cyl` : "",
+          r.EngineModel || "",
+          r.Turbo === "Yes" ? "Turbo" : "",
+          r.FuelTypePrimary || ""
+        ].filter(Boolean);
+
+        decodedVinData = {
+          vin,
+          year: r.ModelYear || activeCase.year,
+          make: r.Make || activeCase.make,
+          model: r.Model || activeCase.model,
+          engine: engParts.join(" ") || activeCase.engine,
+          trim: r.Trim || "",
+          drive: r.DriveType || "",
+          elec: r.ElectrificationLevel || ""
+        };
+
+        $("tagVin").textContent = "VIN DECODED";
+        $("tagVin").className = "tag ok";
+
+        $("vinDecodeResult").innerHTML = `
+          <div class="alert ok">
+            <strong>Decoded Exact Specs:</strong><br/>
+            Year/Make/Model: <strong>${esc(decodedVinData.year)} ${esc(decodedVinData.make)} ${esc(decodedVinData.model)} ${esc(decodedVinData.trim)}</strong><br/>
+            Engine: <strong>${esc(decodedVinData.engine || "N/A")}</strong><br/>
+            Drive: ${esc(decodedVinData.drive || "N/A")}${decodedVinData.elec ? ` | Electrification: ${esc(decodedVinData.elec)}` : ""}
+          </div>
+          <button class="primary sm" onclick="applyVinAndRefresh()">Apply Exact Specs &amp; Re-Run AI / Search</button>`;
+      } catch (e) {
+        $("vinDecodeResult").innerHTML = `<div class="alert danger">VIN decode error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    function applyVinAndRefresh() {
+      if (!decodedVinData) return;
+      $("inYear").value = decodedVinData.year;
+      $("inMake").value = decodedVinData.make;
+      $("inModel").value = decodedVinData.model;
+      $("inEngine").value = decodedVinData.engine;
+      activeCase.vin = decodedVinData.vin;
+      chatMessages.push({
+        role: "tech",
+        text: `Verified VIN (${decodedVinData.vin}): Exact vehicle is ${decodedVinData.year} ${decodedVinData.make} ${decodedVinData.model} ${decodedVinData.trim} (${decodedVinData.engine}, ${decodedVinData.drive}).`
+      });
+      startInvestigation(true);
     }
 
     const LOCATION_MAPS = {
@@ -917,7 +1069,6 @@
     async function fetchWebSearch(query) {
       const pin = loadPin();
       const keys = loadKeys();
-      // Try Worker /web first if PIN exists, else keyless Tavily directly
       if (pin && !keys.tavily) {
         try {
           const r = await fetch(`${WORKER_URL}/web`, {
@@ -939,6 +1090,29 @@
       return await r.json();
     }
 
+    function clearAiTabInsights() {
+      ["aiLocInsight","aiWiringInsight","aiWebInsight","aiComplaintInsight","aiRecallInsight","aiSavedInsight"].forEach(id => {
+        $(id).classList.add("hidden");
+        $(id).innerHTML = "";
+      });
+      ["aiWebDeepDive","aiComplaintsDeepDive","aiRecallsDeepDive"].forEach(id => { $(id).innerHTML = ""; });
+    }
+
+    function applyAiTabInsights(ins) {
+      if (!ins) return;
+      const setIns = (id, label, txt) => {
+        if (!txt) return;
+        $(id).innerHTML = `<strong>&#10024; AI ${esc(label)}:</strong> ${esc(txt)}`;
+        $(id).classList.remove("hidden");
+      };
+      setIns("aiLocInsight", "Location Note", ins.partLocationTip);
+      setIns("aiWiringInsight", "Circuit Probe Note", ins.wiringTip);
+      setIns("aiWebInsight", "Web Pattern Takeaway", ins.webSummary);
+      setIns("aiComplaintInsight", "Complaint Pattern", ins.complaintSummary);
+      setIns("aiRecallInsight", "Recall Relevance", ins.recallAlert);
+      setIns("aiSavedInsight", "Saved Fix Match", ins.savedFixAlert);
+    }
+
     async function startInvestigation(preserveChat = false) {
       const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
             model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
@@ -947,8 +1121,12 @@
       if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
       updateMakeLogo(make);
 
-      activeCase = { year, make, model, engine, concern };
-      if (!preserveChat) chatMessages = [];
+      activeCase = { year, make, model, engine, concern, vin: activeCase.vin || "" };
+      if (!preserveChat) {
+        chatMessages = [];
+        collapseAllPanels();
+        clearAiTabInsights();
+      }
       useAiMode = false;
       pendingAiMsg = null;
 
@@ -958,7 +1136,7 @@
       $("pinUnlockBox").classList.add("hidden");
 
       $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
-      $("activeConcernBanner").textContent = `Concern: "${concern}"`;
+      $("activeConcernBanner").textContent = `Concern: "${concern}"${activeCase.vin ? " | VIN: " + activeCase.vin : ""}`;
       $("webResultsBox").textContent = "Searching web for common concerns...";
       $("nhtsaComplaintsBox").textContent = "Loading & structuring NHTSA field reports...";
 
@@ -973,7 +1151,7 @@
         fetchWebSearch(searchQuery)
       ]);
 
-      const recalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
+      allRecalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
       allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
       const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
       liveWebContext = webRes.status === "fulfilled" ? (webRes.value.results || []) : [];
@@ -993,6 +1171,7 @@
         $("modelFixHints").innerHTML = "";
       }
 
+      $("tagWeb").textContent = liveWebContext.length ? `${liveWebContext.length} HITS` : "LINKS";
       const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
       const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
       let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
@@ -1006,26 +1185,34 @@
       activeComplaintFilter = "MATCHED";
       renderStructuredComplaints(keywords);
 
-      const savedFixes = loadFixes().filter(f =>
+      matchingSavedFixes = loadFixes().filter(f =>
         f.make.toLowerCase() === make.toLowerCase() &&
         f.model.toLowerCase().includes(model.toLowerCase()) &&
         String(f.year) === String(year)
       );
-      $("shopFixesBox").innerHTML = savedFixes.length
-        ? savedFixes.map(f => `<div class="alert ok"><strong>Your Saved Fix:</strong> ${esc(f.cause)}<br/><span class="muted">${esc(f.testSpec)}</span></div>`).join("")
-        : `<div class="muted">No saved fixes on your phone for this vehicle yet.</div>`;
+      $("savedFixCountTag").textContent = `${matchingSavedFixes.length} SAVED`;
+      $("savedFixCountTag").className = matchingSavedFixes.length ? "tag ok" : "tag";
+      $("shopFixesBox").innerHTML = matchingSavedFixes.length
+        ? matchingSavedFixes.map(f => `<div class="alert ok"><strong>${esc(f.date || "")} — ${esc(f.cause)}</strong><br/><span class="muted">Symptom: ${esc(f.concern || "")}<br/>Proof: ${esc(f.testSpec)}</span></div>`).join("")
+        : `<div class="muted">No saved fixes on your phone for ${esc(year)} ${esc(make)} ${esc(model)} yet.</div>`;
 
-      $("recallsBox").innerHTML = recalls.length
-        ? recalls.map(r => `<div class="item"><strong>Recall ${esc(r.NHTSACampaignNumber)} (${esc(r.Component)}):</strong> ${esc(formatSentenceCase(r.Summary))}</div>`).join("")
-        : `<div class="muted">0 NHTSA recalls found.</div>`;
+      $("recallsCountTag").textContent = `${allRecalls.length} RECALLS`;
+      $("recallsCountTag").className = allRecalls.length ? "tag warn" : "tag";
+      $("recallsBox").innerHTML = allRecalls.length
+        ? allRecalls.map(r => `
+            <div class="item">
+              <strong>${esc(r.NHTSACampaignNumber)} — ${esc(r.Component)}</strong>
+              <div style="margin-top:3px;">${esc(formatSentenceCase(r.Summary))}</div>
+              ${r.Remedy ? `<div class="muted" style="margin-top:4px;"><strong>Remedy:</strong> ${esc(formatSentenceCase(r.Remedy))}</div>` : ""}
+            </div>`).join("")
+        : `<div class="muted">0 NHTSA recalls found for ${esc(year)} ${esc(make)} ${esc(model)}.</div>`;
 
       const matchedTree = matchConcernTree(concern);
       activeTreeKey = matchedTree || "crank_nostart";
       renderWiringSection(activeTreeKey);
 
-      // Connect to Cloudflare Worker Organic AI
       const ok = await runWorkerAiTurn(null);
-      if (!ok && !$("pinUnlockBox").classList.contains("hidden") === false) {
+      if (!ok && $("pinUnlockBox").classList.contains("hidden")) {
         initLocalChat(matchedTree);
       }
       buildStory();
@@ -1041,7 +1228,6 @@
       startInvestigation(true);
     }
 
-    // ====== CLOUDFLARE WORKER AI RELAY CALLS ======
     async function callWorkerAi(promptText) {
       const pin = loadPin();
       const res = await fetch(WORKER_URL, {
@@ -1058,9 +1244,7 @@
         err.needPin = true;
         throw err;
       }
-      if (!res.ok) {
-        throw new Error(data.error || `Worker HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(data.error || `Worker HTTP ${res.status}`);
       let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       raw = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
       return JSON.parse(raw);
@@ -1081,31 +1265,38 @@
         chatMessages.push({ role: "tech", text: userMsg });
         renderChat();
       }
-      chatMessages.push({ role: "bot", text: "Thinking through live web & NHTSA data...", temp: true });
+      chatMessages.push({ role: "bot", text: "Thinking through live web, recalls, & NHTSA data...", temp: true });
       renderChat();
 
       const webTxt = liveWebContext.map(r => `- ${r.title}: ${r.content}`).join("\n");
       const nhtsaTxt = liveNhtsaContext.map(c => `- [${c.components}] ${c.summary}`).join("\n");
+      const recallTxt = allRecalls.slice(0, 6).map(r => `- [${r.NHTSACampaignNumber} ${r.Component}] ${r.Summary}`).join("\n");
+      const savedTxt = matchingSavedFixes.slice(0, 4).map(f => `- ${f.concern} -> ${f.cause} (${f.testSpec})`).join("\n");
       const convTxt = chatMessages.filter(m => !m.temp).map(m => `${m.role === "tech" ? "TECH" : "MENTOR"}: ${m.text}`).join("\n\n");
 
       const prompt = `You are a Master Automotive Diagnostic Technician talking naturally with a skilled tech in the bay.
-Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${activeCase.vin ? "(VIN: " + activeCase.vin + ")" : ""}
 Initial Concern: ${activeCase.concern}
 
 Live Web Findings:
 ${webTxt || "None"}
 
-Live NHTSA Complaints:
+Live NHTSA Complaints (matched):
 ${nhtsaTxt || "None"}
+
+Open Recalls:
+${recallTxt || "None"}
+
+Shop's Past Saved Fixes:
+${savedTxt || "None"}
 
 Conversation so far:
 ${convTxt || "Starting diagnosis."}
 
 Instructions:
 - Be organic, direct, and technical like a real senior tech.
-- If the tech asked a question (location, pinout, voltage spec, "could X cause this?"), answer it directly first.
-- If the tech gave test measurements, explain what that proves/eliminates, update the probabilities, and suggest the SINGLE highest-value next pinpoint check.
-- If the issue isn't solved yet, keep narrowing!
+- Answer any question the tech asked directly first, or interpret their measurements and give the SINGLE highest-value next pinpoint check.
+- Also analyze the other tabs (locations, wiring, web, complaints, recalls, saved fixes) in "tabInsights" to point out concerning items!
 - Return STRICT JSON ONLY:
 {
   "reply": "Conversational response + next test/question with expected spec",
@@ -1114,7 +1305,15 @@ Instructions:
   "suggestedDiagram": "crank_nostart | no_crank | can_bus | parasitic | misfire | fuel_trim | overheat | hv_isolation",
   "rankedCauses": [
     { "cause": "Specific component/circuit", "confidence": 0-100, "why": "Short reason" }
-  ]
+  ],
+  "tabInsights": {
+    "partLocationTip": "Where top suspected parts typically sit on this vehicle",
+    "wiringTip": "Specific circuit/fuse/relay/ground/pin tip for this concern",
+    "webSummary": "Key TSB/forum takeaway from web findings (or empty if none)",
+    "complaintSummary": "Pattern in NHTSA complaints relevant to this symptom (or empty if none)",
+    "recallAlert": "Flag if any open recall could relate to this concern, or 'No open recalls directly match this concern.'",
+    "savedFixAlert": "Note if a saved shop fix matches this concern (or empty if none)"
+  }
 }`;
 
       try {
@@ -1129,6 +1328,7 @@ Instructions:
           activeTreeKey = parsed.suggestedDiagram;
           renderWiringSection(activeTreeKey);
         }
+        applyAiTabInsights(parsed.tabInsights);
         renderChat(parsed.quickYes, parsed.quickNo);
         renderRankedCauses();
         renderVideosAndLocations(activeTreeKey);
@@ -1161,15 +1361,51 @@ Instructions:
       }
     }
 
+    async function aiDeepDiveTab(tabType) {
+      const targetId = tabType === "recalls" ? "aiRecallsDeepDive" : tabType === "complaints" ? "aiComplaintsDeepDive" : "aiWebDeepDive";
+      const box = $(targetId);
+      box.innerHTML = `<div class="muted">AI scanning all ${esc(tabType)} items for concerning patterns...</div>`;
+
+      let itemsText = "";
+      if (tabType === "recalls") {
+        itemsText = allRecalls.map(r => `- ${r.NHTSACampaignNumber} [${r.Component}]: ${r.Summary}`).join("\n");
+      } else if (tabType === "complaints") {
+        itemsText = allNhtsaComplaints.slice(0, 20).map(c => `- [${c.components}] ${c.summary}`).join("\n");
+      } else {
+        itemsText = liveWebContext.map(w => `- ${w.title}: ${w.content}`).join("\n");
+      }
+
+      if (!itemsText) {
+        box.innerHTML = `<div class="muted">No items loaded to analyze.</div>`;
+        return;
+      }
+
+      const prompt = `Analyze these ${tabType} records for a ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} with concern: "${activeCase.concern}".
+Identify ONLY the most concerning / relevant items, common failure parts, and what the tech should verify first.
+Records:
+${itemsText}
+
+Return STRICT JSON ONLY:
+{ "analysis": "Clear bullet-point technician breakdown", "concerningItems": ["short item 1", "short item 2"] }`;
+
+      try {
+        const res = await callWorkerAi(prompt);
+        const tags = (res.concerningItems || []).map(x => `<span class="tag warn" style="margin:2px;">${esc(x)}</span>`).join(" ");
+        box.innerHTML = `<div class="alert warn">${tags ? `<div style="margin-bottom:6px;">${tags}</div>` : ""}<div style="white-space:pre-wrap;">${esc(res.analysis)}</div></div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="alert danger">${esc(e.message)} (Make sure Shop PIN is unlocked above.)</div>`;
+      }
+    }
+
     function initLocalChat(matchedTree) {
       localStepIdx = 0;
       if (!matchedTree) {
         rankedCauses = [
-          { cause: `${activeCase.concern} (See Web & NHTSA Findings on Right)`, confidence: 60, why: "Check NHTSA & Web cards on the right." }
+          { cause: `${activeCase.concern} (See Web & NHTSA Findings)`, confidence: 60, why: "Open the collapsed sections on the right or unlock Shop PIN for full AI chat." }
         ];
         chatMessages.push({
           role: "bot",
-          text: `Loaded live NHTSA reports & web links for "${activeCase.concern}". Check the NHTSA & Web cards or unlock Shop PIN for full AI chat.`
+          text: `Loaded live NHTSA reports & web links for "${activeCase.concern}". Unlock Shop PIN for full AI chat, or open the collapsed sections to inspect.`
         });
         renderChat("", "");
         renderRankedCauses();
@@ -1190,7 +1426,7 @@ Instructions:
       const tree = TREES[activeTreeKey];
       let reply = "";
       if (/(where|location|located|diagram|pinout|wire)/.test(t)) {
-        reply = `Check the "Exploded Views & Part Locations" and "Concern Wiring Diagram" cards on the right for ${activeCase.year} ${activeCase.make} ${activeCase.model}.`;
+        reply = `Open the "Exploded Views & Part Locations" and "Concern Wiring Diagram" tabs on the right for ${activeCase.year} ${activeCase.make} ${activeCase.model}.`;
       } else if (/(0\s*psi|no\s*fuel|no\s*pressure|low\s*pressure)/.test(t)) {
         rankedCauses.forEach(c => { c.confidence = c.id === "fuel" ? 88 : 12; });
         reply = `0 / low fuel pressure confirms a fuel delivery fault. Check B+ and ground at the fuel pump / FPDM while cranking.`;
@@ -1203,7 +1439,7 @@ Instructions:
         else if (/^(no|fail|failed|bad|zero|none)/i.test(t)) { reply = step.no; localStepIdx++; }
         else reply = `Logged ("${text}"). ${step.q}`;
       } else {
-        reply = `Logged: "${text}". Check ranked suspects, YouTube links, and Exploded Views.`;
+        reply = `Logged: "${text}". Check ranked suspects, YouTube links, and the collapsed reference tabs.`;
       }
       rankedCauses.sort((a, b) => b.confidence - a.confidence);
       chatMessages.push({ role: "bot", text: reply });
@@ -1263,7 +1499,10 @@ Instructions:
     }
     function renderStructuredComplaints(keywords) {
       const total = allNhtsaComplaints.length;
-      $("nhtsaCountTag").textContent = `${total} REPORTS`;
+      const matchedCount = allNhtsaComplaints.filter(c => c._score > 0).length;
+      $("nhtsaCountTag").textContent = matchedCount ? `${total} TOTAL • ${matchedCount} MATCH` : `${total} REPORTS`;
+      $("nhtsaCountTag").className = matchedCount ? "tag warn" : "tag";
+
       if (!total) {
         $("nhtsaFilterBar").innerHTML = "";
         $("nhtsaComplaintsBox").innerHTML = `<div class="muted">0 NHTSA complaints found for "${esc(activeCase.model)}". Check model pills at top if shown.</div>`;
@@ -1276,7 +1515,6 @@ Instructions:
         compCounts[comp] = (compCounts[comp] || 0) + 1;
       });
       const topComps = Object.entries(compCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
-      const matchedCount = allNhtsaComplaints.filter(c => c._score > 0).length;
 
       $("nhtsaFilterBar").innerHTML = `
         <span class="pill ${activeComplaintFilter === "MATCHED" ? "active" : ""}" onclick="setComplaintFilter('MATCHED')">Matches Concern (${matchedCount})</span>
@@ -1288,7 +1526,7 @@ Instructions:
       if (activeComplaintFilter === "MATCHED") list = matchedCount ? allNhtsaComplaints.filter(c => c._score > 0) : allNhtsaComplaints;
       else if (activeComplaintFilter !== "ALL") list = allNhtsaComplaints.filter(c => (c.components || "").toUpperCase().includes(activeComplaintFilter.toUpperCase()));
 
-      $("nhtsaComplaintsBox").innerHTML = list.slice(0, 8).map(c => {
+      $("nhtsaComplaintsBox").innerHTML = list.slice(0, 10).map(c => {
         const raw = c.summary || "";
         const nice = formatSentenceCase(raw);
         const miMatch = raw.match(/(\d{1,3}(?:,\d{3})+|\d{4,6})\s*miles?/i);
@@ -1312,7 +1550,7 @@ Instructions:
             </div>
             <div class="complaint-body">
               ${preview}
-              ${hasMore ? `<details><summary>Read full NHTSA report</summary><div style="margin-top:6px;">${highlightTerms(esc(nice), keywords)}</div></details>` : ""}
+              ${hasMore ? `<details class="report-more"><summary>Read full NHTSA report</summary><div style="margin-top:6px;">${highlightTerms(esc(nice), keywords)}</div></details>` : ""}
             </div>
           </div>`;
       }).join("") || `<div class="muted">No complaints in this filter.</div>`;
@@ -1332,7 +1570,7 @@ Instructions:
 
     function buildStory() {
       const lines = [
-        `VEHICLE: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`,
+        `VEHICLE: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}${activeCase.vin ? " | VIN: " + activeCase.vin : ""}`,
         `CONCERN: ${activeCase.concern}`,
         `DIAGNOSTIC STEPS & FINDINGS:`
       ];
