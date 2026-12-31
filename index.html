@@ -227,7 +227,6 @@
 </head>
 <body>
   <div id="makeWatermark" aria-hidden="true"></div>
-  <audio id="introAudio" src="./intro.mp3" loop preload="auto"></audio>
 
   <header>
     <div class="brand">
@@ -380,8 +379,11 @@
         </div>
 
         <div class="theme-bar">
-          <span class="muted">&#127925; Home Page Intro Music</span>
-          <button id="btnThemeToggle" class="sm info" onclick="toggleThemeMusic()">&#9654; Play Intro Music</button>
+          <span class="muted">&#127925; Industrial Bay Intro Theme</span>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button id="btnThemeToggle" class="sm info" onclick="toggleThemeMusic()">&#9654; Play Intro Synth</button>
+            <a class="pill yt" style="margin:0;" href="https://www.youtube.com/results?search_query=Brad+Fiedel+Terminator+Theme+Official" target="_blank">&#9654; Brad Fiedel on YouTube</a>
+          </div>
         </div>
 
         <div class="fine-print">Designed by Big Daddy Matty.</div>
@@ -592,16 +594,12 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiMsg = null;
 
-    // ====== INTRO MUSIC (PLAYS ./intro.mp3 FROM GITHUB IF UPLOADED, ELSE INDUSTRIAL SYNTH FALLBACK) ======
+    // ====== DARK INDUSTRIAL BAY SYNTH THEME (WEB AUDIO API) ======
     let audioCtx = null;
     let themePlaying = false;
     let themeTimer = null;
     let themeMutedByUser = false;
-    let audioFileFailed = false;
     let stepTick = 0;
-
-    const introAudio = $("introAudio");
-    introAudio.addEventListener("error", () => { audioFileFailed = true; });
 
     function playMetallicHit(ctx, time, accent = false) {
       const len = ctx.sampleRate * 0.14;
@@ -610,15 +608,19 @@
       for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (accent ? 0.045 : 0.025)));
       const src = ctx.createBufferSource();
       src.buffer = buf;
+
       const bp = ctx.createBiquadFilter();
       bp.type = "bandpass";
       bp.frequency.setValueAtTime(accent ? 520 : 1200, time);
       bp.Q.value = accent ? 3.5 : 2.0;
+
       const g = ctx.createGain();
       g.gain.setValueAtTime(accent ? 0.22 : 0.1, time);
       g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
       src.connect(bp); bp.connect(g); g.connect(ctx.destination);
       src.start(time);
+
       if (accent) {
         const thud = ctx.createOscillator();
         const tg = ctx.createGain();
@@ -649,57 +651,44 @@
       });
     }
 
-    function startSynthMusic() {
+    function startThemeMusic() {
       if (themePlaying) return;
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === "suspended") audioCtx.resume();
-      if (audioCtx.state !== "running") return;
-
       themePlaying = true;
-      $("btnThemeToggle").innerHTML = "&#9724; Mute Intro Music";
-      const bassNotes = [73.42, 73.42, 87.31, 65.41];
+      $("btnThemeToggle").innerHTML = "&#9724; Mute Intro Synth";
+
+      // Industrial rhythm + dark minor synth pulse (D minor atmospheric progression)
+      const bassNotes = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
       const leadNotes = [293.66, 329.63, 349.23, 329.63, 293.66, 261.63, 220.00, 293.66];
-      const pattern = [1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1];
+      const pattern = [1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1]; // 13-step driving pulse
 
       themeTimer = setInterval(() => {
         if (!themePlaying || !audioCtx) return;
         const now = audioCtx.currentTime;
         const p = pattern[stepTick % pattern.length];
-        if (p === 1) playMetallicHit(audioCtx, now, (stepTick % pattern.length === 0) || (stepTick % pattern.length === 5));
-        if (stepTick % 13 === 0) playSynthPad(audioCtx, now, bassNotes[Math.floor(stepTick / 13) % bassNotes.length], 1.8);
-        if (stepTick % 6 === 0) playSynthPad(audioCtx, now, leadNotes[Math.floor(stepTick / 6) % leadNotes.length], 0.95);
+        if (p === 1) {
+          const isAccent = (stepTick % pattern.length === 0) || (stepTick % pattern.length === 5);
+          playMetallicHit(audioCtx, now, isAccent);
+        }
+        if (stepTick % 13 === 0) {
+          const bFreq = bassNotes[Math.floor(stepTick / 13) % bassNotes.length];
+          playSynthPad(audioCtx, now, bFreq, 1.8);
+        }
+        if (stepTick % 6 === 0) {
+          const lFreq = leadNotes[Math.floor(stepTick / 6) % leadNotes.length];
+          playSynthPad(audioCtx, now, lFreq, 0.95);
+        }
         stepTick++;
       }, 165);
     }
 
-    function startThemeMusic() {
-      if (themePlaying || themeMutedByUser) return;
-      if (!audioFileFailed && introAudio) {
-        introAudio.volume = 0.5;
-        const playPromise = introAudio.play();
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            themePlaying = true;
-            $("btnThemeToggle").innerHTML = "&#9724; Mute Intro Music";
-          }).catch(err => {
-            if (err && err.name !== "NotAllowedError") {
-              audioFileFailed = true;
-              startSynthMusic();
-            }
-          });
-        }
-      } else {
-        startSynthMusic();
-      }
-    }
-
     function stopThemeMusic() {
       themePlaying = false;
-      if (introAudio && !introAudio.paused) introAudio.pause();
       if (themeTimer) { clearInterval(themeTimer); themeTimer = null; }
-      if ($("btnThemeToggle")) $("btnThemeToggle").innerHTML = "&#9654; Play Intro Music";
+      if ($("btnThemeToggle")) $("btnThemeToggle").innerHTML = "&#9654; Play Intro Synth";
     }
 
     function toggleThemeMusic() {
@@ -712,20 +701,12 @@
       }
     }
 
-    // Attempt immediately on load; if Chrome blocks cold autoplay, start on first tap/key anywhere on home page
-    window.addEventListener("load", () => {
-      if (!$("intakeView").classList.contains("hidden") && !themeMutedByUser) {
+    // Auto-start gently on first user tap anywhere on the first menu (Chrome requirement)
+    $("intakeView").addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.id === "btnThemeToggle") return;
+      if (!themeMutedByUser && !themePlaying && !$("intakeView").classList.contains("hidden")) {
         startThemeMusic();
       }
-    });
-
-    ["click", "keydown"].forEach(evt => {
-      document.addEventListener(evt, (e) => {
-        if (e.target && e.target.id === "btnThemeToggle") return;
-        if (!themeMutedByUser && !themePlaying && !$("intakeView").classList.contains("hidden")) {
-          startThemeMusic();
-        }
-      });
     });
 
     function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
@@ -829,4 +810,1014 @@
           <polygon points="95,62 102,80 120,86 102,92 95,110 88,92 70,86 88,80" fill="${stroke}"/>
           <polygon points="150,48 154,58 164,62 154,66 150,76 146,66 136,62 146,58" fill="${stroke}"/>
           <polygon points="196,60 200,69 209,72 200,75 196,84 192,75 183,72 192,69" fill="${stroke}"/>
-          <polygon points="165,92 169,101 178,104 169,107
+          <polygon points="165,92 169,101 178,104 169,107 165,116 161,107 152,104 161,101" fill="${stroke}"/>
+          <polygon points="212,95 215,103 223,106 215,109 212,117 209,109 201,106 209,103" fill="${stroke}"/>
+          <polygon points="135,106 138,113 145,116 138,119 135,126 132,119 125,116 132,113" fill="${stroke}"/>`;
+      } else if (m.includes("nissan")) {
+        svgBody = `
+          <path d="M90,56 A68,68 0 1,1 210,56" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M210,124 A68,68 0 1,1 90,124" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <rect x="42" y="72" width="216" height="36" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <text x="150" y="98" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="24" letter-spacing="6" fill="${stroke}">NISSAN</text>`;
+      } else if (m.includes("gmc")) {
+        svgBody = `
+          <rect x="35" y="52" width="230" height="76" rx="10" fill="none" stroke="${stroke}" stroke-width="5"/>
+          <text x="150" y="109" text-anchor="middle" font-family="Impact, sans-serif" font-weight="900" font-size="60" letter-spacing="8" fill="${stroke}">GMC</text>`;
+      } else if (m.includes("dodge")) {
+        svgBody = `
+          <text x="122" y="110" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="900" font-size="44" letter-spacing="3" fill="${stroke}">DODGE</text>
+          <polygon points="220,56 238,56 218,122 200,122" fill="${stroke}"/>
+          <polygon points="248,56 266,56 246,122 228,122" fill="${stroke}"/>`;
+      } else if (m.includes("ram")) {
+        svgBody = `
+          <path d="M75,36 L225,36 L210,115 L150,152 L90,115 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M105,65 Q80,48 92,85 Q122,82 150,104 Q178,82 208,85 Q220,48 195,65" fill="none" stroke="${stroke}" stroke-width="5"/>
+          <text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="${stroke}">RAM</text>`;
+      } else if (m.includes("tesla")) {
+        svgBody = `
+          <path d="M75,45 Q150,24 225,45 L218,57 Q150,38 82,57 Z" fill="${stroke}"/>
+          <path d="M98,64 Q150,52 202,64 L196,74 Q168,67 160,72 L150,152 L140,72 Q132,67 104,74 Z" fill="${stroke}"/>`;
+      } else if (m.includes("hyundai")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M96,130 L122,50 M178,130 L204,50 M108,98 Q150,76 192,82" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>`;
+      } else if (m.includes("kia")) {
+        svgBody = `
+          <path d="M55,120 L55,60 L72,60 L72,88 L112,60 L126,60 L88,88 L126,120 L108,120 L78,94 L72,98 L72,120 Z M142,120 L142,60 L158,60 L158,120 Z M174,120 L202,60 L220,60 L248,120 L230,120 L211,76 L192,120 Z" fill="${stroke}"/>`;
+      } else if (m.includes("mazda")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="108" ry="66" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M58,66 Q105,68 150,110 Q195,68 242,66" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/>`;
+      } else if (m.includes("lexus")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="116" ry="64" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M134,36 L108,120 L215,120" fill="none" stroke="${stroke}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
+      } else {
+        svgBody = `
+          <path d="M50,35 L250,35 L235,120 L150,156 L65,120 Z" fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <text x="150" y="102" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="32" letter-spacing="3" fill="${stroke}">${esc(makeRaw.trim().toUpperCase().slice(0, 12))}</text>`;
+      }
+      box.innerHTML = `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>`;
+    }
+
+    let decodedVinData = null;
+    async function decodeAndVerifyVin() {
+      const vin = $("verifyVinInput").value.trim().toUpperCase();
+      $("verifyVinInput").value = vin;
+      if (vin.length !== 17 || /[IOQ]/.test(vin)) {
+        $("vinDecodeResult").innerHTML = `<div class="alert danger">Enter a valid 17-character VIN (letters I, O, Q are not used).</div>`;
+        return;
+      }
+      $("vinDecodeResult").textContent = "Decoding exact vehicle specs from NHTSA vPIC...";
+      try {
+        const res = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${encodeURIComponent(vin)}?format=json`);
+        const data = await res.json();
+        const r = data.Results?.[0] || {};
+        if (!r.Make && !r.ModelYear) throw new Error(r.ErrorText || "VIN not found");
+
+        const engParts = [
+          r.DisplacementL ? `${parseFloat(r.DisplacementL).toFixed(1)}L` : "",
+          r.EngineCylinders ? `${r.EngineCylinders}cyl` : "",
+          r.EngineModel || "",
+          r.Turbo === "Yes" ? "Turbo" : "",
+          r.FuelTypePrimary || ""
+        ].filter(Boolean);
+
+        decodedVinData = {
+          vin,
+          year: r.ModelYear || activeCase.year,
+          make: r.Make || activeCase.make,
+          model: r.Model || activeCase.model,
+          engine: engParts.join(" ") || activeCase.engine,
+          trim: r.Trim || "",
+          drive: r.DriveType || "",
+          elec: r.ElectrificationLevel || ""
+        };
+
+        $("tagVin").textContent = "VIN DECODED";
+        $("tagVin").className = "tag ok";
+
+        $("vinDecodeResult").innerHTML = `
+          <div class="alert ok">
+            <strong>Decoded Exact Specs:</strong><br/>
+            Year/Make/Model: <strong>${esc(decodedVinData.year)} ${esc(decodedVinData.make)} ${esc(decodedVinData.model)} ${esc(decodedVinData.trim)}</strong><br/>
+            Engine: <strong>${esc(decodedVinData.engine || "N/A")}</strong><br/>
+            Drive: ${esc(decodedVinData.drive || "N/A")}${decodedVinData.elec ? ` | Electrification: ${esc(decodedVinData.elec)}` : ""}
+          </div>
+          <button class="primary sm" onclick="applyVinAndRefresh()">Apply Exact Specs &amp; Re-Run AI / Search</button>`;
+      } catch (e) {
+        $("vinDecodeResult").innerHTML = `<div class="alert danger">VIN decode error: ${esc(e.message)}</div>`;
+      }
+    }
+
+    function applyVinAndRefresh() {
+      if (!decodedVinData) return;
+      $("inYear").value = decodedVinData.year;
+      $("inMake").value = decodedVinData.make;
+      $("inModel").value = decodedVinData.model;
+      $("inEngine").value = decodedVinData.engine;
+      activeCase.vin = decodedVinData.vin;
+      chatMessages.push({
+        role: "tech",
+        text: `Verified VIN (${decodedVinData.vin}): Exact vehicle is ${decodedVinData.year} ${decodedVinData.make} ${decodedVinData.model} ${decodedVinData.trim} (${decodedVinData.engine}, ${decodedVinData.drive}).`
+      });
+      startInvestigation(true);
+    }
+
+    const LOCATION_MAPS = {
+      crank_nostart: {
+        title: "No-Start Component Locator",
+        notes: [
+          "Fuel Pump / FPDM: Top of fuel tank (under rear seat access hatch) or rear frame crossmember near spare tire.",
+          "CKP Sensor: Lower engine block / bellhousing seam.",
+          "Underhood PDC: Houses Fuel Pump Relay, Ignition Relay, and Main ECM fuses."
+        ],
+        svg: `<svg viewBox="0 0 640 185" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="20" width="600" height="145" rx="22" fill="#121821" stroke="#2c3544" stroke-width="2"/><rect x="50" y="52" width="175" height="90" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/><text x="137" y="70" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">ENGINE BAY</text><circle cx="95" cy="95" r="7" fill="#f59e0b"/><text x="107" y="99" fill="#fde68a" font-size="9">PDC / FP Relay</text><circle cx="95" cy="122" r="7" fill="#22c55e"/><text x="107" y="126" fill="#86efac" font-size="9">CKP (Lower Block)</text><rect x="235" y="52" width="120" height="90" rx="8" fill="#161b22" stroke="#8b949e" stroke-width="1.5"/><text x="295" y="70" text-anchor="middle" fill="#e6edf3" font-size="10" font-weight="bold">FIREWALL / BELL</text><circle cx="255" cy="95" r="7" fill="#38bdf8"/><text x="267" y="99" fill="#bae6fd" font-size="9">ECM / PCM</text><circle cx="255" cy="122" r="7" fill="#ef4444"/><text x="267" y="126" fill="#fca5a5" font-size="9">Bellhousing CKP</text><rect x="425" y="48" width="160" height="98" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/><text x="505" y="68" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">REAR / FUEL TANK</text><circle cx="445" cy="95" r="7" fill="#f59e0b"/><text x="457" y="99" fill="#fde68a" font-size="9">Fuel Pump Module</text><circle cx="445" cy="122" r="7" fill="#ef4444"/><text x="457" y="126" fill="#fca5a5" font-size="9">FPDM (Frame Rail)</text></svg>`
+      },
+      no_crank: {
+        title: "Starting System Locator",
+        notes: [
+          "Starter Motor & Solenoid: Lower engine block bolted to bellhousing.",
+          "Park/Neutral (TRS) Switch: Side of transmission case at shift linkage.",
+          "Engine Ground Strap: Cylinder head/block to firewall or frame rail."
+        ],
+        svg: `<svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/><rect x="45" y="38" width="150" height="88" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/><text x="120" y="56" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">BATTERY &amp; PDC</text><text x="120" y="78" text-anchor="middle" fill="#e6edf3" font-size="9">Starter Relay + Mega Fuse</text><text x="120" y="98" text-anchor="middle" fill="#86efac" font-size="9">Block Ground Strap</text><rect x="220" y="38" width="175" height="88" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/><text x="307" y="56" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">BELLHOUSING / TRANS</text><text x="307" y="80" text-anchor="middle" fill="#bae6fd" font-size="9">Starter Motor (B+ &amp; S-Term)</text><text x="307" y="102" text-anchor="middle" fill="#fde68a" font-size="9">P/N Range Switch (Side)</text><rect x="420" y="38" width="175" height="88" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/><text x="507" y="56" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">CABIN / STEERING</text><text x="507" y="80" text-anchor="middle" fill="#e6edf3" font-size="9">Brake / Clutch Switch</text><text x="507" y="102" text-anchor="middle" fill="#e6edf3" font-size="9">Start Button / BCM</text></svg>`
+      },
+      can_bus: {
+        title: "CAN Bus & Moisture-Risk Module Locator",
+        notes: [
+          "Gateway / BCM: Driver kick panel or under dash near OBD-II DLC.",
+          "Water-Intrusion Suspects: Front Radar, Rear Blind-Spot Radars, Trailer Module, Liftgate."
+        ],
+        svg: `<svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/><rect x="40" y="40" width="130" height="82" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/><text x="105" y="60" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">FRONT GRILLE</text><text x="105" y="82" text-anchor="middle" fill="#e6edf3" font-size="9">Radar / Shutters</text><rect x="195" y="40" width="210" height="82" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/><text x="300" y="60" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">CABIN BACKBONE</text><text x="300" y="82" text-anchor="middle" fill="#fde68a" font-size="9">DLC + Gateway + Star Conn</text><text x="300" y="100" text-anchor="middle" fill="#86efac" font-size="9">BCM / ABS / ECM</text><rect x="430" y="40" width="165" height="82" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/><text x="512" y="60" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">REAR BUMPER</text><text x="512" y="82" text-anchor="middle" fill="#e6edf3" font-size="9">Blind-Spot / Trailer Mod</text></svg>`
+      },
+      misfire: {
+        title: "Induction, Ignition & Fuel Locator",
+        notes: [
+          "MAF & Intake Boot: Directly behind air filter box.",
+          "PCV & EVAP Purge Valve: Top/side of intake manifold.",
+          "Coils & Injectors: Top valve cover / fuel rail."
+        ],
+        svg: `<svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg"><rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/><rect x="40" y="42" width="150" height="80" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/><text x="115" y="62" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">AIR INLET</text><text x="115" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Airbox -&gt; MAF -&gt; Boot</text><rect x="215" y="42" width="190" height="80" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/><text x="310" y="62" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">TOP END / MANIFOLD</text><text x="310" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Coils, Plugs &amp; Injectors</text><text x="310" y="104" text-anchor="middle" fill="#86efac" font-size="9">PCV / Purge / Intake Gasket</text><rect x="430" y="42" width="165" height="80" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/><text x="512" y="62" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">EXHAUST / O2</text><text x="512" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Manifold / B1S1 / B2S1</text></svg>`
+      }
+    };
+    LOCATION_MAPS.parasitic = LOCATION_MAPS.can_bus;
+    LOCATION_MAPS.fuel_trim = LOCATION_MAPS.misfire;
+    LOCATION_MAPS.overheat = LOCATION_MAPS.misfire;
+    LOCATION_MAPS.hv_isolation = LOCATION_MAPS.can_bus;
+
+    function getOemCatalogLink(make) {
+      const m = (make || "").toLowerCase();
+      if (m.includes("bmw") || m.includes("mini")) return { name: "RealOEM Exploded Parts", url: "https://www.realoem.com/" };
+      if (m.includes("ford") || m.includes("lincoln")) return { name: "Ford OEM Parts Catalog", url: "https://parts.ford.com/" };
+      if (m.includes("chev") || m.includes("gmc") || m.includes("cadillac") || m.includes("buick")) return { name: "GM Parts Giant Exploded", url: "https://www.gmpartsgiant.com/" };
+      if (m.includes("dodge") || m.includes("ram") || m.includes("jeep") || m.includes("chrysler")) return { name: "Mopar OEM Exploded Parts", url: "https://store.mopar.com/" };
+      if (m.includes("toyota") || m.includes("lexus") || m.includes("honda") || m.includes("nissan") || m.includes("subaru") || m.includes("mazda") || m.includes("hyundai") || m.includes("kia")) {
+        return { name: "PartsOuq Exploded Diagrams", url: "https://partsouq.com/" };
+      }
+      return { name: "RockAuto / Catalog Lookup", url: "https://www.rockauto.com/" };
+    }
+
+    function renderVideosAndLocations(treeKey) {
+      const veh = `${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`.replace(/\s+/g, " ").trim();
+      const topRepairs = (rankedCauses || []).slice(0, 3);
+
+      const mainYtUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${activeCase.concern} diagnosis fix`)}`;
+      const repairYtHtml = topRepairs.map((c, idx) => {
+        const cleanName = c.cause.replace(/\(.*?\)/g, "").split("/")[0].trim();
+        const diagYt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${cleanName} test diagnosis`)}`;
+        const fixYt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${cleanName} replacement repair`)}`;
+        return `
+          <div class="item">
+            <div><strong>#${idx + 1} Suspect (${Math.round(c.confidence || 0)}%):</strong> ${esc(c.cause)}</div>
+            <div style="margin-top:5px;">
+              <a class="pill yt" href="${diagYt}" target="_blank">&#9654; Test / Diagnose</a>
+              <a class="pill yt" href="${fixYt}" target="_blank">&#9654; Replacement / Repair</a>
+            </div>
+          </div>`;
+      }).join("");
+
+      $("youtubeBox").innerHTML = `
+        <div style="margin-bottom:8px;">
+          <a class="pill yt" href="${mainYtUrl}" target="_blank">&#9654; YouTube: "${esc(veh)} ${esc(activeCase.concern)}"</a>
+        </div>
+        ${repairYtHtml || `<div class="muted">Chat above to rank repair videos.</div>`}
+        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+          <input id="customYtInput" style="flex:1; min-width:170px;" placeholder="Search YouTube for specific part..." />
+          <button class="sm bad" onclick="openCustomYt()">&#9654; Search</button>
+        </div>`;
+
+      const map = LOCATION_MAPS[treeKey] || LOCATION_MAPS.crank_nostart;
+      const oemCat = getOemCatalogLink(activeCase.make);
+      const topPart = topRepairs[0]?.cause?.replace(/\(.*?\)/g, "").split("/")[0].trim() || activeCase.concern;
+
+      const explodedLinksHtml = topRepairs.map((c, idx) => {
+        const partName = c.cause.replace(/\(.*?\)/g, "").split("/")[0].trim();
+        const imgExploded = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${partName} exploded view diagram`)}`;
+        const imgLoc = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${partName} location`)}`;
+        return `
+          <div class="item">
+            <strong>#${idx + 1} ${esc(partName)}</strong>
+            <div style="margin-top:4px;">
+              <a class="pill" href="${imgExploded}" target="_blank">&#128269; Exploded View Diagram</a>
+              <a class="pill" href="${imgLoc}" target="_blank">&#128205; Exact Part Location</a>
+            </div>
+          </div>`;
+      }).join("");
+
+      $("partLocBox").innerHTML = `
+        <div class="muted" style="margin-bottom:6px;"><strong>${esc(map.title)}</strong></div>
+        <div class="svg-wrap">${map.svg}</div>
+        <div style="margin-bottom:8px;">
+          ${map.notes.map(n => `<div class="muted" style="margin-bottom:3px;">&bull; ${esc(n)}</div>`).join("")}
+        </div>
+        ${explodedLinksHtml}
+        <div class="alert" style="margin-bottom:0;">
+          <strong>OEM Exploded Parts Catalogs:</strong><br/>
+          <a href="${oemCat.url}" target="_blank">${esc(oemCat.name)}</a> &bull;
+          <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${topPart} parts diagram`)}" target="_blank">Google Exploded Diagrams</a> &bull;
+          <a href="https://charm.li/" target="_blank">CHARM Locations</a>
+        </div>`;
+    }
+
+    function openCustomYt() {
+      const q = ($("customYtInput")?.value || "").trim();
+      if (!q) return;
+      const veh = `${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`.trim();
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${q}`)}`, "_blank");
+    }
+
+    const WIRING_SCHEMATICS = {
+      crank_nostart: {
+        title: "Fuel Delivery + CKP Sync + Coil Ignition Feed",
+        testPoints: [
+          "TP1 (Fuel Pump / FPDM Feed): Expect B+ (12.6V) for 2s KOEO & steady cranking.",
+          "TP2 (CKP Signal at ECM): Hall 0–5V/12V square wave | VR >1.5V p-p AC cranking.",
+          "TP3 (COP Coil B+ & Trigger): >10.5V B+ cranking; crisp 5V ECM IGT trigger."
+        ],
+        svg: `<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="20" width="90" height="50" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/><text x="55" y="42" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATT +12V</text><text x="55" y="58" text-anchor="middle" fill="#8b949e" font-size="10">Main Relay</text><line x1="100" y1="45" x2="170" y2="45" stroke="#ef4444" stroke-width="3"/><rect x="170" y="24" width="85" height="42" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/><text x="212" y="43" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">FUSES</text><text x="212" y="57" text-anchor="middle" fill="#8b949e" font-size="10">FP / INJ / IGN</text><line x1="255" y1="35" x2="360" y2="35" stroke="#ef4444" stroke-width="2.5"/><circle cx="310" cy="35" r="9" fill="#f59e0b"/><text x="310" y="39" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text><rect x="360" y="14" width="120" height="44" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="420" y="33" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">FUEL PUMP / FPDM</text><line x1="255" y1="55" x2="360" y2="95" stroke="#ef4444" stroke-width="2.5"/><circle cx="310" cy="76" r="9" fill="#f59e0b"/><text x="310" y="80" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text><rect x="360" y="75" width="120" height="44" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="420" y="94" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">COILS &amp; INJECTORS</text><rect x="10" y="140" width="120" height="52" rx="6" fill="#161b22" stroke="#22c55e" stroke-width="2"/><text x="70" y="162" text-anchor="middle" fill="#86efac" font-size="11" font-weight="bold">CKP SENSOR</text><line x1="130" y1="166" x2="245" y2="166" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,3"/><circle cx="185" cy="166" r="9" fill="#f59e0b"/><text x="185" y="170" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text><rect x="245" y="135" width="115" height="60" rx="6" fill="#1c232d" stroke="#e6edf3" stroke-width="2"/><text x="302" y="160" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="bold">ECM / PCM</text><line x1="360" y1="150" x2="420" y2="119" stroke="#38bdf8" stroke-width="2"/><line x1="480" y1="35" x2="555" y2="35" stroke="#22c55e" stroke-width="2.5"/><line x1="480" y1="97" x2="555" y2="97" stroke="#22c55e" stroke-width="2.5"/><line x1="555" y1="35" x2="555" y2="175" stroke="#22c55e" stroke-width="3"/><text x="588" y="175" fill="#86efac" font-size="11" font-weight="bold">CHASSIS GND</text></svg>`
+      },
+      no_crank: {
+        title: "Starter Solenoid Control & Cable Loop",
+        testPoints: [
+          "TP1 (Relay Pin 85/86): 12V & ECM/BCM command only when P/N valid.",
+          "TP2 (Starter S-Term Pin 50): Expect >10.5V in START.",
+          "TP3 (Loaded Cable Drop): Batt(+) to Starter <0.5V; Case to Batt(-) <0.3V."
+        ],
+        svg: `<svg viewBox="0 0 640 205" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="20" width="95" height="54" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/><text x="59" y="42" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATTERY 12V</text><line x1="107" y1="36" x2="430" y2="36" stroke="#ef4444" stroke-width="4"/><circle cx="260" cy="36" r="10" fill="#f59e0b"/><text x="260" y="40" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text><rect x="175" y="95" width="120" height="54" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/><text x="235" y="116" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">STARTER RELAY</text><circle cx="155" cy="122" r="9" fill="#f59e0b"/><text x="155" y="126" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text><rect x="12" y="102" width="115" height="44" rx="6" fill="#1c232d" stroke="#38bdf8" stroke-width="2"/><text x="69" y="122" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">BCM/ECM + P/N</text><line x1="127" y1="122" x2="175" y2="122" stroke="#38bdf8" stroke-width="2.5"/><line x1="295" y1="122" x2="430" y2="122" stroke="#38bdf8" stroke-width="3"/><circle cx="362" cy="122" r="10" fill="#f59e0b"/><text x="362" y="126" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text><rect x="430" y="24" width="130" height="120" rx="6" fill="#161b22" stroke="#e6edf3" stroke-width="2"/><text x="495" y="65" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="bold">STARTER MOTOR</text><line x1="495" y1="144" x2="495" y2="182" stroke="#22c55e" stroke-width="4"/><line x1="59" y1="74" x2="59" y2="182" stroke="#22c55e" stroke-width="4"/><line x1="59" y1="182" x2="495" y2="182" stroke="#22c55e" stroke-width="4"/><text x="280" y="196" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">BLOCK GND STRAP (&lt;0.3V Drop)</text></svg>`
+      },
+      can_bus: {
+        title: "OBD-II DLC & High-Speed CAN Bus (ISO 11898)",
+        testPoints: [
+          "TP1 (Key-Off Ohms Pin 6–14): Expect 60 Ω (two 120 Ω terminators).",
+          "TP2 (Key-On CAN-H Pin 6): ~2.65V avg | TP3 (CAN-L Pin 14): ~2.35V avg (Sum ≈ 5.0V)."
+        ],
+        svg: `<svg viewBox="0 0 640 205" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="38" width="100" height="110" rx="6" fill="#1c232d" stroke="#f59e0b" stroke-width="2"/><text x="64" y="65" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">OBD-II DLC</text><text x="64" y="88" text-anchor="middle" fill="#eab308" font-size="10">Pin 6: CAN-H</text><text x="64" y="112" text-anchor="middle" fill="#22c55e" font-size="10">Pin 14: CAN-L</text><line x1="114" y1="84" x2="540" y2="84" stroke="#eab308" stroke-width="3"/><line x1="114" y1="108" x2="540" y2="108" stroke="#22c55e" stroke-width="3"/><circle cx="155" cy="96" r="11" fill="#f59e0b"/><text x="155" y="100" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text><rect x="195" y="25" width="70" height="40" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="230" y="45" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">ECM 120Ω</text><line x1="230" y1="65" x2="230" y2="108" stroke="#8b949e" stroke-width="2"/><rect x="300" y="132" width="80" height="42" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="340" y="152" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">TCM / ABS</text><line x1="340" y1="84" x2="340" y2="132" stroke="#8b949e" stroke-width="2"/><rect x="420" y="25" width="85" height="40" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="462" y="45" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">BCM 120Ω</text><line x1="462" y1="65" x2="462" y2="108" stroke="#8b949e" stroke-width="2"/><circle cx="545" cy="84" r="9" fill="#f59e0b"/><text x="545" y="88" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text><circle cx="545" cy="108" r="9" fill="#f59e0b"/><text x="545" y="112" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text></svg>`
+      },
+      parasitic: {
+        title: "Non-Intrusive Parasitic Draw Test",
+        testPoints: [
+          "TP1 (Battery Neg Clamp): Sleep target ≤50 mA after 30–45 min.",
+          "TP2 (Fuse Pads mV DC): Probe top pads WITHOUT pulling fuses.",
+          "TP3 (Alternator B+): Clamp B+ lead for shorted rectifier diode."
+        ],
+        svg: `<svg viewBox="0 0 640 195" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="45" width="96" height="64" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/><text x="64" y="72" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATTERY</text><line x1="112" y1="62" x2="230" y2="62" stroke="#ef4444" stroke-width="3"/><rect x="230" y="34" width="130" height="58" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/><text x="295" y="57" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">FUSE BOX PADS</text><circle cx="295" cy="30" r="10" fill="#f59e0b"/><text x="295" y="34" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text><line x1="360" y1="62" x2="475" y2="62" stroke="#38bdf8" stroke-width="2.5"/><rect x="475" y="38" width="130" height="50" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="540" y="60" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">MODULES</text><line x1="150" y1="62" x2="150" y2="145" stroke="#ef4444" stroke-width="2"/><line x1="150" y1="145" x2="230" y2="145" stroke="#ef4444" stroke-width="2"/><rect x="230" y="122" width="130" height="44" rx="6" fill="#161b22" stroke="#e6edf3" stroke-width="2"/><text x="295" y="143" text-anchor="middle" fill="#e6edf3" font-size="10" font-weight="bold">ALT / STARTER</text><circle cx="190" cy="145" r="10" fill="#f59e0b"/><text x="190" y="149" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text><line x1="64" y1="109" x2="64" y2="165" stroke="#22c55e" stroke-width="3"/><circle cx="64" cy="136" r="10" fill="#f59e0b"/><text x="64" y="140" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text><text x="115" y="170" fill="#86efac" font-size="10" font-weight="bold">Neg Clamp ≤50 mA</text></svg>`
+      },
+      misfire: {
+        title: "Coil-on-Plug & Fuel Injector Control",
+        testPoints: [
+          "TP1 (Common B+): Batt voltage (<0.2V drop).",
+          "TP2 (ECM Trigger): COP 0–8A ramp / Injector peak-and-hold.",
+          "TP3 (Ground): <0.1V drop to battery negative."
+        ],
+        svg: `<svg viewBox="0 0 640 195" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="34" width="105" height="50" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/><text x="66" y="57" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">IGN / INJ FUSE</text><line x1="119" y1="59" x2="235" y2="59" stroke="#ef4444" stroke-width="3"/><circle cx="175" cy="59" r="10" fill="#f59e0b"/><text x="175" y="63" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text><rect x="235" y="25" width="145" height="68" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/><text x="307" y="49" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">COIL / INJECTOR</text><line x1="380" y1="59" x2="480" y2="115" stroke="#38bdf8" stroke-width="2.5"/><circle cx="430" cy="87" r="10" fill="#f59e0b"/><text x="430" y="91" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text><rect x="480" y="90" width="135" height="60" rx="6" fill="#1c232d" stroke="#e6edf3" stroke-width="2"/><text x="547" y="116" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="bold">ECM DRIVERS</text><line x1="307" y1="93" x2="307" y2="155" stroke="#22c55e" stroke-width="3"/><circle cx="307" cy="128" r="10" fill="#f59e0b"/><text x="307" y="132" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text><text x="307" y="172" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">COIL GROUND (&lt;0.1V)</text></svg>`
+      }
+    };
+    WIRING_SCHEMATICS.fuel_trim = WIRING_SCHEMATICS.misfire;
+    WIRING_SCHEMATICS.overheat = WIRING_SCHEMATICS.crank_nostart;
+    WIRING_SCHEMATICS.hv_isolation = WIRING_SCHEMATICS.can_bus;
+
+    function renderWiringSection(treeKey) {
+      const key = WIRING_SCHEMATICS[treeKey] ? treeKey : "crank_nostart";
+      const sch = WIRING_SCHEMATICS[key];
+      const tabs = [["crank_nostart","Fuel/Sync/Ign"],["no_crank","Starter/Relay"],["can_bus","CAN Network"],["parasitic","Draw Test"],["misfire","Coil/Injector"]];
+      $("wiringTabBar").innerHTML = tabs.map(([k, lbl]) =>
+        `<span class="pill ${k === key ? "active" : ""}" onclick="renderWiringSection('${k}')">${lbl}</span>`
+      ).join("");
+      const oemSearch = `https://www.google.com/search?q=${encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${sch.title} wiring diagram pinout`)}`;
+      const gndSearch = `https://www.google.com/search?q=${encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ground locations diagram`)}`;
+      $("wiringBox").innerHTML = `
+        <div class="muted" style="margin-bottom:6px;"><strong>${esc(sch.title)}</strong></div>
+        <div class="svg-wrap">${sch.svg}</div>
+        <div style="margin-bottom:10px;">${sch.testPoints.map(tp => `<div class="muted" style="margin-bottom:3px;">&bull; ${esc(tp)}</div>`).join("")}</div>
+        <div class="alert" style="margin-bottom:0;">
+          <strong>Need Exact OEM Wire Colors?</strong><br/>
+          <a href="${oemSearch}" target="_blank">Search ${esc(activeCase.make)} Diagram</a> &bull;
+          <a href="${gndSearch}" target="_blank">Ground Locations</a> &bull;
+          <a href="https://charm.li/" target="_blank">Operation CHARM</a>
+        </div>`;
+    }
+
+    const TREES = {
+      crank_nostart: {
+        label: "Crank / No-Start",
+        suspects: [
+          { id: "ckp", name: "CKP / CMP Sync or Immobilizer Inhibit", score: 25, test: "Check scan RPM PID while cranking" },
+          { id: "fuel", name: "Fuel Pump / FPDM / Rail Pressure Loss", score: 30, test: "Check fuel rail pressure KOEO & crank" },
+          { id: "ign", name: "Ignition Coil Feed / Trigger / Secondary", score: 20, test: "Check coil B+ under load & spark" },
+          { id: "mech", name: "Base Compression / Jumped Timing", score: 15, test: "Relative compression / timing" },
+          { id: "flood", name: "Flooded Cylinders / Skewed ECT / Fuel", score: 10, test: "Clear-flood WOT crank" }
+        ],
+        steps: [
+          { q: "First check: When cranking for 3–5s, does your scan tool show 150–300 RPM AND is the security/immobilizer light off?", yes: "Good—sync & immo look ok. Next: Verify fuel rail pressure (PFI: 40–65 psi; GDI LP: 50–75 & HP >300 psi) AND injector pulse while cranking. What do you see?", no: "Zero RPM or flashing security points to CKP/CMP sync or Immobilizer. Scope CKP signal (Hall 0–5/12V square wave; VR >1.5V p-p AC) and check sensor 5V/12V power & ground. What did you measure?" },
+          { q: "Next check: Check ignition coil B+ while cranking (>10.5V) and verify spark / IGT trigger pulse.", yes: "If RPM, compression, fuel pressure, injector pulse, and spark are all present, test clear-flood crank (pedal to floor), inspect plugs for fuel fouling, and check fuel quality / ECT skew.", no: "Fault is in ignition coil power, ground, or ECM IGT trigger. Voltage-drop the ignition feed fuse/relay under cranking load." }
+        ]
+      },
+      no_crank: {
+        label: "No-Crank / Starter",
+        suspects: [
+          { id: "batt", name: "Weak Battery / Corroded Terminals", score: 35, test: "Load-test battery" },
+          { id: "inh", name: "Start Inhibit (P/N Switch, Brake/Clutch, Immo)", score: 30, test: "Check P/N PID & relay 85/86" },
+          { id: "cable", name: "Starter B+ or Ground Cable Voltage Drop", score: 20, test: "Drop test B+ (<0.5V) & Gnd (<0.3V)" },
+          { id: "starter", name: "Failed Starter Motor / Solenoid", score: 15, test: "Verify B+, Gnd, S-term at starter" }
+        ],
+        steps: [
+          { q: "Measure battery posts resting (≥12.4V) and while holding START (≥10.0V). Does the battery hold voltage?", yes: "Battery is solid. Next: Check scan Park/Neutral PID and starter relay coil (Pins 85/86) while holding START—is the relay being commanded?", no: "Charge and load-test the battery first, and clean/tighten both battery terminals." },
+          { q: "At the starter itself while holding START: Do you have >11.5V on the main B+ stud, >10.5V on the S-terminal, and <0.3V block-to-Batt(-) ground drop?", yes: "Full power, ground, and S-trigger verified at the starter—confirm engine rotates by hand, then replace starter/solenoid.", no: "Trace the missing feed or voltage drop: check starter relay Pin 30/87, starter B+ cable, or block ground strap." }
+        ]
+      },
+      can_bus: {
+        label: "CAN Bus / No-Comm",
+        suspects: [
+          { id: "term", name: "Open CAN Backbone / Missing 120 Ω Terminator", score: 30, test: "Key-Off Ohms Pin 6–14 (expect 60 Ω)" },
+          { id: "short", name: "CAN Shorted to Power, Ground, or Together", score: 30, test: "Key-On CAN-H + CAN-L ≈ 5.0V" },
+          { id: "pwr", name: "Offline Module Missing Power or Ground", score: 25, test: "Load-test B+, IGN, Gnd at module" },
+          { id: "mod", name: "Faulty Module Transceiver / Gateway", score: 15, test: "Unplug suspect nodes watching bus" }
+        ],
+        steps: [
+          { q: "Key OFF (battery disconnected/bus asleep): Measure Ω between OBD-II Pin 6 and Pin 14. Do you read ~60 Ω?", yes: "60 Ω termination is healthy. Reconnect battery, KOEO: measure Pin 6 (CAN-H) and Pin 14 (CAN-L) to Pin 4/5 ground. What voltages do you read?", no: "120 Ω = open leg/missing terminator; <45 Ω = short/extra node. Isolate junction/star connectors branch-by-branch." }
+        ]
+      },
+      parasitic: {
+        label: "Parasitic Draw",
+        suspects: [
+          { id: "fuse", name: "Active Load on Fused Module / Relay", score: 45, test: "Probe fuse pads mV DC (do not pull fuses)" },
+          { id: "wake", name: "Bus Keep-Awake (Ajar Switch / Telematics)", score: 35, test: "Scope CAN/LIN after 45m sleep" },
+          { id: "unfused", name: "Unfused Drain (Alt Diode / Aftermarket)", score: 20, test: "Amp clamp alternator B+ lead" }
+        ],
+        steps: [
+          { q: "Latch doors/hood, move fob ≥20 ft away, wait 30–45 min. Is total draw on battery clamp >50 mA? And if so, did probing fuse pads on 200mV DC find any live fuse >0.2 mV?", yes: "Use Calculators -> Fuse Draw to convert mV to mA, then unplug the module/relay on that circuit while watching the clamp.", no: "If all fuses read 0.0 mV while draw >50 mA, clamp the alternator B+ lead (bad diode), starter, or aftermarket add-ons." }
+        ]
+      },
+      misfire: {
+        label: "Misfire / Rough Idle",
+        suspects: [
+          { id: "ign", name: "Ignition Coil / Boot / Spark Plug", score: 35, test: "Swap coil & plug" },
+          { id: "fuel", name: "Fuel Injector / Driver", score: 25, test: "Injector balance & fuel trims" },
+          { id: "vac", name: "Vacuum Leak / EGR Stuck Open", score: 20, test: "Idle vs 2500 RPM trims" },
+          { id: "mech", name: "Compression / Valvetrain / VVT", score: 20, test: "Compression / leakdown" }
+        ],
+        steps: [
+          { q: "Which cylinder(s) are counting misfires in Mode $06, and if you swap the coil/plug to another cylinder, does the misfire move?", yes: "Misfire moved—replace faulty coil, boot, or spark plug.", no: "Stayed on same cylinder or random: compare Idle vs 2500 RPM fuel trims and run compression/leakdown on the misfiring cylinder." }
+        ]
+      },
+      fuel_trim: {
+        label: "Fuel Trims / Stall",
+        suspects: [
+          { id: "vac", name: "Vacuum / PCV / Intake Leak", score: 35, test: "Smoke test + Idle vs 2500 RPM trim" },
+          { id: "maf", name: "Skewed / Dirty MAF Sensor", score: 25, test: "Check VE % / MAF at WOT" },
+          { id: "fuel", name: "Low Fuel Pressure / Pump Starvation", score: 25, test: "Load-test fuel pressure" }
+        ],
+        steps: [
+          { q: "What are your STFT + LTFT numbers at idle vs steady 2500 RPM (Bank 1 & Bank 2)?", yes: "If high positive trims drop near 0% at 2500 RPM, smoke-test for a vacuum/PCV leak. If they stay high/worsen under load, test fuel pressure and MAF VE%.", no: "Compare B1 vs B2: single-bank lean points to that bank's intake gasket or pre-O2 exhaust leak." }
+        ]
+      },
+      overheat: {
+        label: "Overheating / Coolant",
+        suspects: [
+          { id: "fan", name: "Cooling Fan / Relay / PWM Module", score: 35, test: "Scan command fans" },
+          { id: "flow", name: "Thermostat / Airlock / Water Pump", score: 35, test: "IR gun upper vs lower hose" },
+          { id: "hg", name: "Head Gasket Combustion Leak", score: 20, test: "Block tester fluid check" }
+        ],
+        steps: [
+          { q: "Does it overheat mainly at idle/stop-and-go (improving at >40 mph), and are cooling fans running when ECT >102°C?", yes: "Check fan relay/PWM command and condenser airflow.", no: "Check upper vs lower radiator hose temp with an IR gun (cold lower hose = stuck thermostat/water pump/airlock) and run a combustion gas block test." }
+        ]
+      },
+      hv_isolation: {
+        label: "EV / HV Isolation",
+        suspects: [
+          { id: "aux", name: "Weak 12V Aux or HVIL Open", score: 35, test: "Check 12V ≥12.4V & HVIL" },
+          { id: "comp", name: "External HV Component Leak (A/C / PTC)", score: 40, test: "500V megohmmeter branches" },
+          { id: "pack", name: "Internal HV Battery Pack Isolation", score: 25, test: "External branches >10 MΩ" }
+        ],
+        steps: [
+          { q: "First confirm 12V aux battery ≥12.4V and HVIL loop closed. Then (with Class 0 gloves, MSD pulled, <5V DC verified Live-Dead-Live), what do external HV branches read at 500V?", yes: "All external branches >10 MΩ points to an internal HV pack isolation fault.", no: "Branch reading low kΩ/MΩ (often electric A/C compressor, PTC heater, or chafed orange harness) is your leak." }
+        ]
+      }
+    };
+
+    let activeTreeKey = "crank_nostart";
+    let localStepIdx = 0;
+
+    function matchConcernTree(concern) {
+      const c = concern.toLowerCase();
+      if (/(no\s*crank|won'?t\s*crank|doesn'?t\s*crank|click.*no\s*start|starter)/.test(c) && !/crank.*no\s*start|cranks.*no\s*start/.test(c)) return "no_crank";
+      if (/(crank.*no\s*start|cranks.*won'?t\s*start|turns\s*over.*no\s*start|extended\s*crank|hard\s*start|no\s*start)/.test(c)) return "crank_nostart";
+      if (/(no\s*comm|u01\d\d|bus\s*off|network|can\s*bus)/.test(c)) return "can_bus";
+      if (/(parasitic|battery\s*dead|drain|overnight|draw|keeps\s*dying)/.test(c)) return "parasitic";
+      if (/(misfire|rough\s*idle|shake|stumble|p030\d|hesitat)/.test(c)) return "misfire";
+      if (/(hv|high\s*voltage|isolation|won'?t\s*ready|p0a\d\d|hybrid|ev\s)/.test(c)) return "hv_isolation";
+      if (/(overheat|hot|coolant|p0128|p0217)/.test(c)) return "overheat";
+      if (/(lean|rich|p0171|p0174|p0172|p0175|fuel\s*trim|stall)/.test(c)) return "fuel_trim";
+      return null;
+    }
+
+    async function fetchWebSearch(query) {
+      const pin = loadPin();
+      const keys = loadKeys();
+      if (pin && !keys.tavily) {
+        try {
+          const r = await fetch(`${WORKER_URL}/web`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-shop-pin": pin },
+            body: JSON.stringify({ query })
+          });
+          if (r.ok) return await r.json();
+        } catch {}
+      }
+      const r = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: keys.tavily
+          ? { "Content-Type": "application/json", "Authorization": `Bearer ${keys.tavily}` }
+          : { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
+        body: JSON.stringify({ query, max_results: 5 })
+      });
+      if (!r.ok) throw new Error(`Tavily HTTP ${r.status}`);
+      return await r.json();
+    }
+
+    function clearAiTabInsights() {
+      ["aiLocInsight","aiWiringInsight","aiWebInsight","aiComplaintInsight","aiRecallInsight","aiSavedInsight"].forEach(id => {
+        $(id).classList.add("hidden");
+        $(id).innerHTML = "";
+      });
+      ["aiWebDeepDive","aiComplaintsDeepDive","aiRecallsDeepDive"].forEach(id => { $(id).innerHTML = ""; });
+    }
+
+    function applyAiTabInsights(ins) {
+      if (!ins) return;
+      const setIns = (id, label, txt) => {
+        if (!txt) return;
+        $(id).innerHTML = `<strong>&#10024; AI ${esc(label)}:</strong> ${esc(txt)}`;
+        $(id).classList.remove("hidden");
+      };
+      setIns("aiLocInsight", "Location Note", ins.partLocationTip);
+      setIns("aiWiringInsight", "Circuit Probe Note", ins.wiringTip);
+      setIns("aiWebInsight", "Web Pattern Takeaway", ins.webSummary);
+      setIns("aiComplaintInsight", "Complaint Pattern", ins.complaintSummary);
+      setIns("aiRecallInsight", "Recall Relevance", ins.recallAlert);
+      setIns("aiSavedInsight", "Saved Fix Match", ins.savedFixAlert);
+    }
+
+    async function startInvestigation(preserveChat = false) {
+      const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
+            model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
+            concern = $("inConcern").value.trim();
+
+      if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
+      stopThemeMusic();
+      updateMakeLogo(make);
+
+      activeCase = { year, make, model, engine, concern, vin: activeCase.vin || "" };
+      if (!preserveChat) {
+        chatMessages = [];
+        collapseAllPanels();
+        clearAiTabInsights();
+      }
+      useAiMode = false;
+      pendingAiMsg = null;
+
+      $("intakeView").classList.add("hidden");
+      $("diagView").classList.remove("hidden");
+      $("btnNewConcern").classList.remove("hidden");
+      $("pinUnlockBox").classList.add("hidden");
+
+      $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
+      $("activeConcernBanner").textContent = `Concern: "${concern}"${activeCase.vin ? " | VIN: " + activeCase.vin : ""}`;
+      $("webResultsBox").textContent = "Searching web for common concerns...";
+      $("nhtsaComplaintsBox").textContent = "Loading & structuring NHTSA field reports...";
+
+      const keywords = extractKeywords(concern);
+      const y = encodeURIComponent(year), mk = encodeURIComponent(make), md = encodeURIComponent(model);
+      const searchQuery = `${year} ${make} ${model} ${engine} ${concern} common fix OR TSB`.replace(/\s+/g, " ").trim();
+
+      const [recallsRes, complaintsRes, modelsRes, webRes] = await Promise.allSettled([
+        fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/products/vehicle/models?modelYear=${y}&make=${mk}&issueType=c`).then(r => r.json()),
+        fetchWebSearch(searchQuery)
+      ]);
+
+      allRecalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
+      allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
+      const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
+      liveWebContext = webRes.status === "fulfilled" ? (webRes.value.results || []) : [];
+
+      allNhtsaComplaints = allNhtsaComplaints.map(c => {
+        const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
+        let score = 0;
+        keywords.forEach(k => { if (hay.includes(k)) score++; });
+        return { ...c, _score: score };
+      }).sort((a, b) => b._score - a._score);
+      liveNhtsaContext = allNhtsaComplaints.filter(c => c._score > 0).slice(0, 6);
+
+      if (allNhtsaComplaints.length === 0 && suggestedModels.length) {
+        $("modelFixHints").innerHTML = `Try exact NHTSA model: ` + suggestedModels.slice(0, 7)
+          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation(${preserveChat});">${esc(m)}</span>`).join("");
+      } else {
+        $("modelFixHints").innerHTML = "";
+      }
+
+      $("tagWeb").textContent = liveWebContext.length ? `${liveWebContext.length} HITS` : "LINKS";
+      const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+      const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
+      let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
+      if (liveWebContext.length) {
+        webHtml += liveWebContext.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
+      } else {
+        webHtml += `<div class="muted">Live snippets unavailable right now—use the search links above.</div>`;
+      }
+      $("webResultsBox").innerHTML = webHtml;
+
+      activeComplaintFilter = "MATCHED";
+      renderStructuredComplaints(keywords);
+
+      matchingSavedFixes = loadFixes().filter(f =>
+        f.make.toLowerCase() === make.toLowerCase() &&
+        f.model.toLowerCase().includes(model.toLowerCase()) &&
+        String(f.year) === String(year)
+      );
+      $("savedFixCountTag").textContent = `${matchingSavedFixes.length} SAVED`;
+      $("savedFixCountTag").className = matchingSavedFixes.length ? "tag ok" : "tag";
+      $("shopFixesBox").innerHTML = matchingSavedFixes.length
+        ? matchingSavedFixes.map(f => `<div class="alert ok"><strong>${esc(f.date || "")} — ${esc(f.cause)}</strong><br/><span class="muted">Symptom: ${esc(f.concern || "")}<br/>Proof: ${esc(f.testSpec)}</span></div>`).join("")
+        : `<div class="muted">No saved fixes on your phone for ${esc(year)} ${esc(make)} ${esc(model)} yet.</div>`;
+
+      $("recallsCountTag").textContent = `${allRecalls.length} RECALLS`;
+      $("recallsCountTag").className = allRecalls.length ? "tag warn" : "tag";
+      $("recallsBox").innerHTML = allRecalls.length
+        ? allRecalls.map(r => `
+            <div class="item">
+              <strong>${esc(r.NHTSACampaignNumber)} — ${esc(r.Component)}</strong>
+              <div style="margin-top:3px;">${esc(formatSentenceCase(r.Summary))}</div>
+              ${r.Remedy ? `<div class="muted" style="margin-top:4px;"><strong>Remedy:</strong> ${esc(formatSentenceCase(r.Remedy))}</div>` : ""}
+            </div>`).join("")
+        : `<div class="muted">0 NHTSA recalls found for ${esc(year)} ${esc(make)} ${esc(model)}.</div>`;
+
+      const matchedTree = matchConcernTree(concern);
+      activeTreeKey = matchedTree || "crank_nostart";
+      renderWiringSection(activeTreeKey);
+
+      const ok = await runWorkerAiTurn(null);
+      if (!ok && $("pinUnlockBox").classList.contains("hidden")) {
+        initLocalChat(matchedTree);
+      }
+      buildStory();
+    }
+
+    function addRelatedConcern() {
+      const extra = $("relatedConcernInput").value.trim();
+      if (!extra) return;
+      $("inConcern").value = `${activeCase.concern} | ${extra}`;
+      $("relatedConcernInput").value = "";
+      $("addConcernBar").classList.add("hidden");
+      chatMessages.push({ role: "tech", text: `Additional concern/DTC found: ${extra}` });
+      startInvestigation(true);
+    }
+
+    async function callWorkerAi(promptText) {
+      const pin = loadPin();
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-shop-pin": pin
+        },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || data.needPin) {
+        const err = new Error(data.error || "Shop PIN required");
+        err.needPin = true;
+        throw err;
+      }
+      if (!res.ok) throw new Error(data.error || `Worker HTTP ${res.status}`);
+      let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      raw = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      return JSON.parse(raw);
+    }
+
+    async function unlockWithPin() {
+      const pin = $("inlinePinInput").value.trim();
+      if (!pin) return alert("Enter your Shop PIN.");
+      savePinVal(pin);
+      $("pinUnlockBox").classList.add("hidden");
+      const msgToRetry = pendingAiMsg;
+      pendingAiMsg = null;
+      await runWorkerAiTurn(msgToRetry);
+    }
+
+    async function runWorkerAiTurn(userMsg) {
+      if (userMsg) {
+        chatMessages.push({ role: "tech", text: userMsg });
+        renderChat();
+      }
+      chatMessages.push({ role: "bot", text: "Thinking through live web, recalls, & NHTSA data...", temp: true });
+      renderChat();
+
+      const webTxt = liveWebContext.map(r => `- ${r.title}: ${r.content}`).join("\n");
+      const nhtsaTxt = liveNhtsaContext.map(c => `- [${c.components}] ${c.summary}`).join("\n");
+      const recallTxt = allRecalls.slice(0, 6).map(r => `- [${r.NHTSACampaignNumber} ${r.Component}] ${r.Summary}`).join("\n");
+      const savedTxt = matchingSavedFixes.slice(0, 4).map(f => `- ${f.concern} -> ${f.cause} (${f.testSpec})`).join("\n");
+      const convTxt = chatMessages.filter(m => !m.temp).map(m => `${m.role === "tech" ? "TECH" : "MENTOR"}: ${m.text}`).join("\n\n");
+
+      const prompt = `You are a Master Automotive Diagnostic Technician talking naturally with a skilled tech in the bay.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${activeCase.vin ? "(VIN: " + activeCase.vin + ")" : ""}
+Initial Concern: ${activeCase.concern}
+
+Live Web Findings:
+${webTxt || "None"}
+
+Live NHTSA Complaints (matched):
+${nhtsaTxt || "None"}
+
+Open Recalls:
+${recallTxt || "None"}
+
+Shop's Past Saved Fixes:
+${savedTxt || "None"}
+
+Conversation so far:
+${convTxt || "Starting diagnosis."}
+
+Instructions:
+- Be organic, direct, and technical like a real senior tech.
+- Answer any question the tech asked directly first, or interpret their measurements and give the SINGLE highest-value next pinpoint check.
+- Also analyze the other tabs (locations, wiring, web, complaints, recalls, saved fixes) in "tabInsights" to point out concerning items!
+- Return STRICT JSON ONLY:
+{
+  "reply": "Conversational response + next test/question with expected spec",
+  "quickYes": "Short green button text if Yes/No applies (or empty string)",
+  "quickNo": "Short red button text if Yes/No applies (or empty string)",
+  "suggestedDiagram": "crank_nostart | no_crank | can_bus | parasitic | misfire | fuel_trim | overheat | hv_isolation",
+  "rankedCauses": [
+    { "cause": "Specific component/circuit", "confidence": 0-100, "why": "Short reason" }
+  ],
+  "tabInsights": {
+    "partLocationTip": "Where top suspected parts typically sit on this vehicle",
+    "wiringTip": "Specific circuit/fuse/relay/ground/pin tip for this concern",
+    "webSummary": "Key TSB/forum takeaway from web findings (or empty if none)",
+    "complaintSummary": "Pattern in NHTSA complaints relevant to this symptom (or empty if none)",
+    "recallAlert": "Flag if any open recall could relate to this concern, or 'No open recalls directly match this concern.'",
+    "savedFixAlert": "Note if a saved shop fix matches this concern (or empty if none)"
+  }
+}`;
+
+      try {
+        const parsed = await callWorkerAi(prompt);
+        useAiMode = true;
+        $("diagModeTag").textContent = "ORGANIC AI + WEB";
+        $("pinUnlockBox").classList.add("hidden");
+        chatMessages = chatMessages.filter(m => !m.temp);
+        chatMessages.push({ role: "bot", text: parsed.reply });
+        rankedCauses = parsed.rankedCauses || rankedCauses;
+        if (parsed.suggestedDiagram) {
+          activeTreeKey = parsed.suggestedDiagram;
+          renderWiringSection(activeTreeKey);
+        }
+        applyAiTabInsights(parsed.tabInsights);
+        renderChat(parsed.quickYes, parsed.quickNo);
+        renderRankedCauses();
+        renderVideosAndLocations(activeTreeKey);
+        buildStory();
+        return true;
+      } catch (err) {
+        chatMessages = chatMessages.filter(m => !m.temp);
+        if (err.needPin) {
+          useAiMode = false;
+          $("diagModeTag").textContent = "PIN REQUIRED";
+          pendingAiMsg = userMsg;
+          if (userMsg) chatMessages.pop();
+          $("pinUnlockBox").classList.remove("hidden");
+          $("inlinePinInput").focus();
+          renderChat();
+          if (!rankedCauses.length) {
+            const mt = matchConcernTree(activeCase.concern) || "crank_nostart";
+            rankedCauses = TREES[mt].suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
+            renderRankedCauses();
+            renderVideosAndLocations(mt);
+          }
+          return false;
+        }
+        useAiMode = false;
+        $("diagModeTag").textContent = "LOCAL FALLBACK";
+        chatMessages.push({ role: "bot", text: `AI relay note (${err.message}). Using local diagnostic mode.` });
+        renderChat();
+        initLocalChat(matchConcernTree(activeCase.concern));
+        return false;
+      }
+    }
+
+    async function aiDeepDiveTab(tabType) {
+      const targetId = tabType === "recalls" ? "aiRecallsDeepDive" : tabType === "complaints" ? "aiComplaintsDeepDive" : "aiWebDeepDive";
+      const box = $(targetId);
+      box.innerHTML = `<div class="muted">AI scanning all ${esc(tabType)} items for concerning patterns...</div>`;
+
+      let itemsText = "";
+      if (tabType === "recalls") {
+        itemsText = allRecalls.map(r => `- ${r.NHTSACampaignNumber} [${r.Component}]: ${r.Summary}`).join("\n");
+      } else if (tabType === "complaints") {
+        itemsText = allNhtsaComplaints.slice(0, 20).map(c => `- [${c.components}] ${c.summary}`).join("\n");
+      } else {
+        itemsText = liveWebContext.map(w => `- ${w.title}: ${w.content}`).join("\n");
+      }
+
+      if (!itemsText) {
+        box.innerHTML = `<div class="muted">No items loaded to analyze.</div>`;
+        return;
+      }
+
+      const prompt = `Analyze these ${tabType} records for a ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} with concern: "${activeCase.concern}".
+Identify ONLY the most concerning / relevant items, common failure parts, and what the tech should verify first.
+Records:
+${itemsText}
+
+Return STRICT JSON ONLY:
+{ "analysis": "Clear bullet-point technician breakdown", "concerningItems": ["short item 1", "short item 2"] }`;
+
+      try {
+        const res = await callWorkerAi(prompt);
+        const tags = (res.concerningItems || []).map(x => `<span class="tag warn" style="margin:2px;">${esc(x)}</span>`).join(" ");
+        box.innerHTML = `<div class="alert warn">${tags ? `<div style="margin-bottom:6px;">${tags}</div>` : ""}<div style="white-space:pre-wrap;">${esc(res.analysis)}</div></div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="alert danger">${esc(e.message)} (Make sure Shop PIN is unlocked above.)</div>`;
+      }
+    }
+
+    function initLocalChat(matchedTree) {
+      localStepIdx = 0;
+      if (!matchedTree) {
+        rankedCauses = [
+          { cause: `${activeCase.concern} (See Web & NHTSA Findings)`, confidence: 60, why: "Open the collapsed sections on the right or unlock Shop PIN for full AI chat." }
+        ];
+        chatMessages.push({
+          role: "bot",
+          text: `Loaded live NHTSA reports & web links for "${activeCase.concern}". Unlock Shop PIN for full AI chat, or open the collapsed sections to inspect.`
+        });
+        renderChat("", "");
+        renderRankedCauses();
+        renderVideosAndLocations("crank_nostart");
+        return;
+      }
+      const tree = TREES[matchedTree];
+      rankedCauses = tree.suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
+      chatMessages.push({ role: "bot", text: `Loaded ${tree.label} tree.\n\n${tree.steps[0].q}` });
+      renderChat("Yes / Passed", "No / Failed");
+      renderRankedCauses();
+      renderVideosAndLocations(matchedTree);
+    }
+
+    function handleLocalReply(text) {
+      chatMessages.push({ role: "tech", text });
+      const t = text.toLowerCase();
+      const tree = TREES[activeTreeKey];
+      let reply = "";
+      if (/(where|location|located|diagram|pinout|wire)/.test(t)) {
+        reply = `Open the "Exploded Views & Part Locations" and "Concern Wiring Diagram" tabs on the right for ${activeCase.year} ${activeCase.make} ${activeCase.model}.`;
+      } else if (/(0\s*psi|no\s*fuel|no\s*pressure|low\s*pressure)/.test(t)) {
+        rankedCauses.forEach(c => { c.confidence = c.id === "fuel" ? 88 : 12; });
+        reply = `0 / low fuel pressure confirms a fuel delivery fault. Check B+ and ground at the fuel pump / FPDM while cranking.`;
+      } else if (/(0\s*rpm|no\s*rpm|no\s*ckp)/.test(t)) {
+        rankedCauses.forEach(c => { c.confidence = c.id === "ckp" ? 88 : 12; });
+        reply = `Zero cranking RPM points to CKP/CMP sync or anti-theft. Check CKP 5V/12V power, ground, and scope the signal wire.`;
+      } else if (tree && localStepIdx < tree.steps.length) {
+        const step = tree.steps[localStepIdx];
+        if (/^(yes|pass|passed|good|ok)/i.test(t)) { reply = step.yes; localStepIdx++; }
+        else if (/^(no|fail|failed|bad|zero|none)/i.test(t)) { reply = step.no; localStepIdx++; }
+        else reply = `Logged ("${text}"). ${step.q}`;
+      } else {
+        reply = `Logged: "${text}". Check ranked suspects, YouTube links, and the collapsed reference tabs.`;
+      }
+      rankedCauses.sort((a, b) => b.confidence - a.confidence);
+      chatMessages.push({ role: "bot", text: reply });
+      renderChat("Yes / Passed", "No / Failed");
+      renderRankedCauses();
+      renderVideosAndLocations(activeTreeKey);
+      buildStory();
+    }
+
+    function renderChat(yesText = "", noText = "") {
+      const box = $("chatThread");
+      box.innerHTML = chatMessages.map(m => `
+        <div class="bubble ${m.role === "tech" ? "tech" : "bot"}">
+          <div class="bubble-role">${m.role === "tech" ? "You (Tech)" : "TechDiag Mentor"}</div>
+          <div>${esc(m.text)}</div>
+        </div>`).join("");
+      box.scrollTop = box.scrollHeight;
+
+      const qb = $("quickButtons");
+      let btns = "";
+      if (yesText) btns += `<button class="good sm" style="flex:1;" onclick="quickAsk('${esc(yesText)}')">${esc(yesText)}</button>`;
+      if (noText) btns += `<button class="bad sm" style="flex:1;" onclick="quickAsk('${esc(noText)}')">${esc(noText)}</button>`;
+      qb.innerHTML = btns;
+    }
+
+    function quickAsk(txt) {
+      $("chatInput").value = txt;
+      sendChat();
+    }
+
+    async function sendChat() {
+      const inp = $("chatInput");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = "";
+      if (useAiMode || !$("pinUnlockBox").classList.contains("hidden") || loadPin()) {
+        await runWorkerAiTurn(msg);
+      } else {
+        handleLocalReply(msg);
+      }
+    }
+
+    function formatSentenceCase(txt) {
+      if (!txt) return "";
+      return txt.toLowerCase()
+        .replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase())
+        .replace(/\b(dtc|ecm|pcm|bcm|tcm|abs|vin|cel|mil|obd|ac|a\/c|suv|4wd|awd)\b/gi, m => m.toUpperCase());
+    }
+    function highlightTerms(safeText, keywords) {
+      if (!keywords.length) return safeText;
+      const re = new RegExp(`\\b(${keywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\w*`, "gi");
+      return safeText.replace(re, m => `<mark>${m}</mark>`);
+    }
+    function setComplaintFilter(filterVal) {
+      activeComplaintFilter = filterVal;
+      renderStructuredComplaints(extractKeywords(activeCase.concern));
+    }
+    function renderStructuredComplaints(keywords) {
+      const total = allNhtsaComplaints.length;
+      const matchedCount = allNhtsaComplaints.filter(c => c._score > 0).length;
+      $("nhtsaCountTag").textContent = matchedCount ? `${total} TOTAL • ${matchedCount} MATCH` : `${total} REPORTS`;
+      $("nhtsaCountTag").className = matchedCount ? "tag warn" : "tag";
+
+      if (!total) {
+        $("nhtsaFilterBar").innerHTML = "";
+        $("nhtsaComplaintsBox").innerHTML = `<div class="muted">0 NHTSA complaints found for "${esc(activeCase.model)}". Check model pills at top if shown.</div>`;
+        return;
+      }
+
+      const compCounts = {};
+      allNhtsaComplaints.forEach(c => {
+        const comp = (c.components || "GENERAL").split(",")[0].trim();
+        compCounts[comp] = (compCounts[comp] || 0) + 1;
+      });
+      const topComps = Object.entries(compCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+      $("nhtsaFilterBar").innerHTML = `
+        <span class="pill ${activeComplaintFilter === "MATCHED" ? "active" : ""}" onclick="setComplaintFilter('MATCHED')">Matches Concern (${matchedCount})</span>
+        <span class="pill ${activeComplaintFilter === "ALL" ? "active" : ""}" onclick="setComplaintFilter('ALL')">All (${total})</span>
+        ${topComps.map(([cmp, cnt]) => `<span class="pill ${activeComplaintFilter === cmp ? "active" : ""}" onclick="setComplaintFilter('${esc(cmp)}')">${esc(cmp)} (${cnt})</span>`).join("")}
+      `;
+
+      let list = allNhtsaComplaints;
+      if (activeComplaintFilter === "MATCHED") list = matchedCount ? allNhtsaComplaints.filter(c => c._score > 0) : allNhtsaComplaints;
+      else if (activeComplaintFilter !== "ALL") list = allNhtsaComplaints.filter(c => (c.components || "").toUpperCase().includes(activeComplaintFilter.toUpperCase()));
+
+      $("nhtsaComplaintsBox").innerHTML = list.slice(0, 10).map(c => {
+        const raw = c.summary || "";
+        const nice = formatSentenceCase(raw);
+        const miMatch = raw.match(/(\d{1,3}(?:,\d{3})+|\d{4,6})\s*miles?/i);
+        const miles = miMatch ? `${miMatch[1]} mi` : "";
+        const stallFlag = /\b(stall|shut off|died|no start|lost power)\b/i.test(raw);
+        const sentences = nice.split(/(?<=[.!?])\s+/);
+        const preview = highlightTerms(esc(sentences.slice(0, 2).join(" ")), keywords);
+        const hasMore = sentences.length > 2;
+
+        return `
+          <div class="complaint-card">
+            <div class="complaint-head">
+              <div>
+                <span class="tag">${esc((c.components || "GENERAL").split(",")[0])}</span>
+                ${miles ? `<span class="tag ok">${esc(miles)}</span>` : ""}
+                ${stallFlag ? `<span class="tag warn">STALL / NO-START</span>` : ""}
+                ${c.fire === "Y" ? `<span class="tag danger">FIRE</span>` : ""}
+                ${c.crash === "Y" ? `<span class="tag danger">CRASH</span>` : ""}
+              </div>
+              <span class="muted">${esc(c.dateComplaintFiled || "")}</span>
+            </div>
+            <div class="complaint-body">
+              ${preview}
+              ${hasMore ? `<details class="report-more"><summary>Read full NHTSA report</summary><div style="margin-top:6px;">${highlightTerms(esc(nice), keywords)}</div></details>` : ""}
+            </div>
+          </div>`;
+      }).join("") || `<div class="muted">No complaints in this filter.</div>`;
+    }
+
+    function renderRankedCauses() {
+      $("rankedCausesBox").innerHTML = rankedCauses.map(c => `
+        <div class="cause-bar-bg">
+          <div style="display:flex; justify-content:space-between; font-weight:600; gap:8px;">
+            <span>${esc(c.cause)}</span>
+            <span class="mono" style="color:var(--amber);">${Math.round(c.confidence)}%</span>
+          </div>
+          <div class="progress"><div style="width:${Math.min(100, Math.max(3, c.confidence))}%"></div></div>
+          <div class="muted">${esc(c.why || ("Check: " + (c.confirmTest || "")))}</div>
+        </div>`).join("");
+    }
+
+    function buildStory() {
+      const lines = [
+        `VEHICLE: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}${activeCase.vin ? " | VIN: " + activeCase.vin : ""}`,
+        `CONCERN: ${activeCase.concern}`,
+        `DIAGNOSTIC STEPS & FINDINGS:`
+      ];
+      chatMessages.filter(m => !m.temp).forEach(m => {
+        lines.push(`${m.role === "tech" ? "TECH" : "NOTE"}: ${m.text.replace(/\n+/g, " ")}`);
+      });
+      lines.push(`CAUSE: ${$("roCause").value.trim() || "[Enter root cause]"}`);
+      lines.push(`CORRECTION: ${$("roCorrection").value.trim() || "[Enter repair & verification]"}`);
+      $("roStory").value = lines.join("\n");
+    }
+    function copyStory() { buildStory(); navigator.clipboard.writeText($("roStory").value).then(() => alert("3-C Story copied.")); }
+    function saveFixToPhone() {
+      const cause = $("roCause").value.trim(), testSpec = $("roCorrection").value.trim();
+      if (!cause) return alert("Enter Verified Root Cause first.");
+      const fixes = loadFixes();
+      fixes.unshift({ ...activeCase, cause, testSpec, date: new Date().toLocaleDateString() });
+      localStorage.setItem(FIXES_STORE, JSON.stringify(fixes));
+      alert("Saved to your phone's fix database!");
+    }
+
+    const FUSE_RES_MOHM = {
+      MINI:   { "2": 55.6, "3": 33.75, "5": 17.75, "7.5": 10.85, "10": 7.50, "15": 4.80, "20": 3.40, "25": 2.60, "30": 2.05 },
+      ATO:    { "2": 53.5, "3": 31.1, "5": 17.85, "7.5": 10.91, "10": 7.70, "15": 4.80, "20": 3.38, "25": 2.52, "30": 1.97, "40": 1.44 },
+      MICRO2: { "5": 17.4, "7.5": 10.8, "10": 7.70, "15": 4.90, "20": 3.50, "25": 2.60, "30": 2.10 },
+      MAXI:   { "20": 3.10, "30": 1.95, "40": 1.42, "50": 1.10, "60": 0.89, "70": 0.64, "80": 0.54 }
+    };
+    function populateFuseRatings() {
+      const t = $("fuseType").value;
+      $("fuseRating").innerHTML = Object.keys(FUSE_RES_MOHM[t])
+        .map(a => `<option value="${a}" ${a === "10" || a === "20" ? "selected" : ""}>${a}A (${FUSE_RES_MOHM[t][a]} mΩ)</option>`).join("");
+    }
+    function calcFuseDraw() {
+      const t = $("fuseType").value, a = $("fuseRating").value;
+      const mv = parseFloat($("fuseMv").value) || 0, ah = parseFloat($("battAh").value) || 70;
+      const ma = (mv / FUSE_RES_MOHM[t][a]) * 1000;
+      const hrs = ma > 0 ? (ah * 0.5) / (ma / 1000) : Infinity;
+      $("fuseDrawResult").innerHTML = `<div class="alert ${ma > 50 ? "danger" : "ok"}"><strong>${ma.toFixed(0)} mA (${(ma / 1000).toFixed(3)} A)</strong> &bull; Hrs to 50% SoC: ${hrs === Infinity ? "∞" : hrs.toFixed(1) + "h"}</div>`;
+    }
+    function calcVE() {
+      const disp = parseFloat($("veDisp").value) || 0, rpm = parseFloat($("veRpm").value) || 0;
+      const maf = parseFloat($("veMaf").value) || 0, map = parseFloat($("veMap").value) || 0;
+      const tK = (parseFloat($("veIat").value) || 25) + 273.15;
+      const theor = ((disp * rpm) / 120) * (map / (0.28705 * tK));
+      const ve = theor > 0 ? (maf / theor) * 100 : 0;
+      $("veResult").innerHTML = `<div class="alert ${ve < 72 ? "danger" : "ok"}"><strong>100% Theor: ${theor.toFixed(1)} g/s | VE: ${ve.toFixed(1)}%</strong></div>`;
+    }
+    function calcTrim() {
+      const i1 = parseFloat($("trimIdle1").value) || 0, i2 = parseFloat($("trimIdle2").value) || 0, ld = parseFloat($("trimLoad").value) || 0;
+      const avg = (i1 + i2) / 2;
+      let msg = "Within ±10% normal control.";
+      if (avg > 10 && ld < avg - 6 && Math.abs(ld) < 10) msg = "Drops under load: Vacuum / Unmetered Air Leak.";
+      else if (avg > 10 && ld >= avg - 3) msg = "Stays high under load: Fuel Starvation or Skewed MAF.";
+      else if (avg < -10) msg = "Negative trims: Stuck EVAP purge, leaking injector, or over-reporting MAF.";
+      $("trimResult").innerHTML = `<div class="alert"><strong>Idle Avg: ${avg.toFixed(1)}% | Load: ${ld.toFixed(1)}%</strong><br/>${msg}</div>`;
+    }
+    function calcCAN() {
+      const o = parseFloat($("canOhms").value), h = parseFloat($("canH").value), l = parseFloat($("canL").value);
+      const sum = h + l;
+      const oMsg = (o >= 57 && o <= 64) ? "60 Ω OK" : (o >= 110 && o <= 130) ? "120 Ω (Open leg)" : "Abnormal Ω";
+      const vMsg = (Math.abs(sum - 5.0) <= 0.45 && h >= l) ? `Sum ${sum.toFixed(2)}V OK` : `Asymmetrical (${sum.toFixed(2)}V)`;
+      $("canResult").innerHTML = `<div class="alert ${(o >= 57 && o <= 64 && Math.abs(sum - 5.0) <= 0.45) ? "ok" : "danger"}"><strong>${oMsg}</strong> &bull; ${vMsg}</div>`;
+    }
+    function calcVDrop() {
+      const a = parseFloat($("vdAmps").value) || 0, p = parseFloat($("vdPos").value) || 0, g = parseFloat($("vdGnd").value) || 0;
+      const rp = a > 0 ? (p / a) * 1000 : 0, rg = a > 0 ? (g / a) * 1000 : 0;
+      $("vdResult").innerHTML = `<div class="alert ${(p > 0.2 || g > 0.2) ? "danger" : "ok"}"><strong>Pos: ${p.toFixed(2)}V (${rp.toFixed(0)} mΩ) | Gnd: ${g.toFixed(2)}V (${rg.toFixed(0)} mΩ)</strong></div>`;
+    }
+    const SCOPE_ROWS = [
+      ["CKP (Hall)", "5V/12V, 2–10ms", "Crisp square wave", "Hot dropouts, gnd >0.3V"],
+      ["CKP (VR)", "±20V AC, 5–10ms", "Sine wave >1.5V p-p", "Bent tooth, low crank V"],
+      ["GDI Injector", "100V/div + 10A", "65–90V spike, 10A peak", "Missing boost, shorted >15A"],
+      ["CAN-H / L", "2V/div, 20–50µs", "Mirror 2.5→3.5 & 1.5V", "Rounded edges, stuck rail"],
+      ["Alt Ripple", "AC 200mV, 1–2ms", "<300–500 mV p-p", "Spikes >1V p-p (bad diode)"]
+    ];
+    $("scopeBody").innerHTML = SCOPE_ROWS.map(r => `<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+
+    $("shopPinSetting").value = loadPin();
+    $("keyTavily").value = loadKeys().tavily || "";
+    populateFuseRatings();
+    calcFuseDraw(); calcVE(); calcTrim(); calcCAN(); calcVDrop();
+  </script>
+</body>
+</html>
