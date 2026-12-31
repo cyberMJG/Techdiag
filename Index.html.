@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#090d13" />
+  <title>TechDiag Pro — Mobile Guided Diagnostics</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-alt: #1c232d;
+      --border: #2c3544;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+
+    header {
+      background: #090d13;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .badge { background: var(--amber); color: #090d13; font-weight: 800; font-size: 0.72rem; padding: 4px 7px; border-radius: 4px; }
+    .brand h1 { margin: 0; font-size: 1rem; }
+
+    /* 16px prevents Android/iOS auto-zoom when tapping inputs */
+    input, select, textarea, button { font-family: inherit; font-size: 16px; }
+    input, select, textarea {
+      background: #0b0f15;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: 1px solid var(--cyan); border-color: var(--cyan); }
+
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    button.primary { background: var(--amber); color: #090d13; border-color: var(--amber); }
+    button.good { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
+    button.bad { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
+    button.info { background: rgba(56, 189, 248, 0.15); border-color: var(--cyan); color: #bae6fd; }
+    button.sm { padding: 7px 10px; font-size: 0.82rem; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 12px; }
+    .hidden { display: none !important; }
+
+    .intake-wrap { max-width: 680px; margin: 18px auto; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+
+    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #0b0f15; color: var(--cyan); }
+    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.82rem; background: #0b0f15; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; }
+
+    .alert { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
+    .alert.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
+    .alert.ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
+
+    .step-box { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .cause-bar-bg { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .progress { height: 6px; background: #1e2633; border-radius: 4px; overflow: hidden; margin: 6px 0; }
+    .progress > div { height: 100%; background: var(--amber); transition: width 0.25s ease; }
+
+    .item { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .mono { font-family: var(--mono); }
+    a { color: var(--cyan); }
+
+    .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .subtabs button.active { border-color: var(--amber); color: var(--amber); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; display: block; overflow-x: auto; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
+    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge">TECHDIAG</div>
+      <h1>Mobile Guided Diagnostics</h1>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button id="btnNewConcern" class="sm hidden" onclick="resetToIntake()">&larr; New</button>
+      <button class="sm info" onclick="toggleSection('toolsView')">Calculators</button>
+      <button class="sm" onclick="toggleSection('settingsView')">&#9881; AI/Web Keys</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- SETTINGS MODAL / PANEL (OPTIONAL KEYS) -->
+    <section id="settingsView" class="card hidden">
+      <h2>Optional Web &amp; AI Keys <span class="tag">STORED ONLY ON YOUR PHONE</span></h2>
+      <p class="muted" style="margin-top:0;">
+        The app works free with zero keys (using NHTSA live field data, free keyless Tavily web search, and built-in diagnostic trees).
+        If you want unlimited web search or custom AI follow-up questions, paste free keys below:
+      </p>
+      <div class="grid-2">
+        <div class="field">
+          <label>Tavily Web Search Key (tavily.com — 1,000 free/mo)</label>
+          <input id="keyTavily" type="password" placeholder="tvly-... (leave blank for keyless mode)" />
+        </div>
+        <div class="field">
+          <label>Google Gemini API Key (aistudio.google.com — enables AI questions)</label>
+          <input id="keyGemini" type="password" placeholder="AIza... (optional)" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary sm" onclick="saveKeys()">Save Keys to Phone</button>
+        <button class="sm" onclick="toggleSection('settingsView')">Close</button>
+      </div>
+    </section>
+
+    <!-- BAY CALCULATORS & SCOPE GUIDE -->
+    <section id="toolsView" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Bay Calculators &amp; Scope Guide</h2>
+        <button class="sm" onclick="toggleSection('toolsView')">Close</button>
+      </div>
+      <div class="subtabs">
+        <button class="sm active" onclick="showToolTab('tool-draw', this)">Fuse Draw</button>
+        <button class="sm" onclick="showToolTab('tool-ve', this)">VE % / MAF</button>
+        <button class="sm" onclick="showToolTab('tool-trim', this)">Fuel Trims</button>
+        <button class="sm" onclick="showToolTab('tool-can', this)">CAN Bus</button>
+        <button class="sm" onclick="showToolTab('tool-vdrop', this)">V-Drop</button>
+        <button class="sm" onclick="showToolTab('tool-scope', this)">Scope</button>
+      </div>
+
+      <div id="tool-draw" class="tool-pane">
+        <div class="grid-3">
+          <div class="field"><label>Fuse Type</label>
+            <select id="fuseType" onchange="populateFuseRatings(); calcFuseDraw();">
+              <option value="MINI">MINI (ATM)</option>
+              <option value="ATO">ATO / ATC</option>
+              <option value="MICRO2">MICRO2</option>
+              <option value="MAXI">MAXI</option>
+            </select>
+          </div>
+          <div class="field"><label>Rating</label><select id="fuseRating" onchange="calcFuseDraw()"></select></div>
+          <div class="field"><label>Drop (mV DC)</label><input type="number" step="0.1" id="fuseMv" value="1.4" oninput="calcFuseDraw()" /></div>
+          <div class="field"><label>Battery (Ah)</label><input type="number" id="battAh" value="70" oninput="calcFuseDraw()" /></div>
+        </div>
+        <div id="fuseDrawResult"></div>
+      </div>
+
+      <div id="tool-ve" class="tool-pane hidden">
+        <div class="grid-3">
+          <div class="field"><label>Disp (L)</label><input type="number" step="0.1" id="veDisp" value="3.5" oninput="calcVE()" /></div>
+          <div class="field"><label>RPM</label><input type="number" step="50" id="veRpm" value="5500" oninput="calcVE()" /></div>
+          <div class="field"><label>MAF (g/s)</label><input type="number" step="0.1" id="veMaf" value="198" oninput="calcVE()" /></div>
+          <div class="field"><label>MAP (kPa)</label><input type="number" step="0.5" id="veMap" value="98" oninput="calcVE()" /></div>
+          <div class="field"><label>IAT (°C)</label><input type="number" id="veIat" value="25" oninput="calcVE()" /></div>
+        </div>
+        <div id="veResult"></div>
+      </div>
+
+      <div id="tool-trim" class="tool-pane hidden">
+        <div class="grid-3">
+          <div class="field"><label>Idle B1 Total (%)</label><input type="number" step="0.1" id="trimIdle1" value="22" oninput="calcTrim()" /></div>
+          <div class="field"><label>Idle B2 Total (%)</label><input type="number" step="0.1" id="trimIdle2" value="20" oninput="calcTrim()" /></div>
+          <div class="field"><label>2500 RPM Total (%)</label><input type="number" step="0.1" id="trimLoad" value="4" oninput="calcTrim()" /></div>
+        </div>
+        <div id="trimResult"></div>
+      </div>
+
+      <div id="tool-can" class="tool-pane hidden">
+        <div class="grid-3">
+          <div class="field"><label>Key-Off Ohms (6-14)</label><input type="number" step="0.1" id="canOhms" value="60.2" oninput="calcCAN()" /></div>
+          <div class="field"><label>CAN-H (V)</label><input type="number" step="0.05" id="canH" value="2.65" oninput="calcCAN()" /></div>
+          <div class="field"><label>CAN-L (V)</label><input type="number" step="0.05" id="canL" value="2.35" oninput="calcCAN()" /></div>
+        </div>
+        <div id="canResult"></div>
+      </div>
+
+      <div id="tool-vdrop" class="tool-pane hidden">
+        <div class="grid-3">
+          <div class="field"><label>Amps (A)</label><input type="number" step="0.1" id="vdAmps" value="14" oninput="calcVDrop()" /></div>
+          <div class="field"><label>Pos Drop (V)</label><input type="number" step="0.01" id="vdPos" value="0.85" oninput="calcVDrop()" /></div>
+          <div class="field"><label>Gnd Drop (V)</label><input type="number" step="0.01" id="vdGnd" value="0.12" oninput="calcVDrop()" /></div>
+        </div>
+        <div id="vdResult"></div>
+      </div>
+
+      <div id="tool-scope" class="tool-pane hidden">
+        <table>
+          <thead><tr><th>Signal</th><th>Scale/Time</th><th>Known-Good</th><th>Fault Signature</th></tr></thead>
+          <tbody id="scopeBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CLEAN OPENING INTAKE -->
+    <section id="intakeView" class="intake-wrap">
+      <div class="card">
+        <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA</span></h2>
+        <p class="muted" style="margin-top:0;">Enter vehicle info and concern. We'll search the web &amp; NHTSA reports for similar issues, then ask step-by-step questions to narrow down the cause.</p>
+
+        <div class="grid-4">
+          <div class="field"><label>Year</label><input id="inYear" type="number" placeholder="2019" /></div>
+          <div class="field"><label>Make</label><input id="inMake" placeholder="Ford" /></div>
+          <div class="field"><label>Model</label><input id="inModel" placeholder="F-150" /></div>
+          <div class="field"><label>Engine Size</label><input id="inEngine" placeholder="3.5L V6" /></div>
+        </div>
+
+        <div class="field">
+          <label>Customer Concern (and any DTCs)</label>
+          <textarea id="inConcern" rows="3" placeholder="e.g. engine crank but no start"></textarea>
+        </div>
+
+        <button class="primary" style="width:100%; padding:12px;" onclick="startInvestigation()">Search Web &amp; Start Narrowing Diagnosis</button>
+
+        <div style="margin-top:12px;">
+          <div class="muted" style="margin-bottom:4px;">Tap an example to test:</div>
+          <span class="pill" onclick="fillSample('2018','Ford','F-150','3.5L V6','engine crank but no start')">Crank / No-Start</span>
+          <span class="pill" onclick="fillSample('2020','Chevrolet','Silverado 1500','5.3L V8','rough idle misfire P0300')">Misfire P0300</span>
+          <span class="pill" onclick="fillSample('2017','Jeep','Grand Cherokee','3.6L V6','battery dead overnight parasitic draw')">Parasitic Draw</span>
+          <span class="pill" onclick="fillSample('2019','Honda','CR-V','1.5L Turbo','no comm U0100 warning lights')">CAN No-Comm</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ACTIVE GUIDED DIAGNOSIS + LIVE WEB/NHTSA -->
+    <section id="diagView" class="hidden">
+      <div class="card" style="padding:12px;">
+        <strong id="activeVehBanner" style="font-size:1.05rem;"></strong>
+        <div id="activeConcernBanner" class="muted"></div>
+        <div id="modelFixHints" class="muted" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <h2>Narrowing Questions <span id="diagModeTag" class="tag">GUIDED TREE</span></h2>
+            <div id="questionBox"></div>
+            <div id="qaHistoryBox" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Ranked Possibilities <span class="tag">LIVE NARROWING</span></h3>
+            <div id="rankedCausesBox" class="muted"></div>
+          </div>
+
+          <div class="card">
+            <h3>Save Verified Fix &amp; 3-C Story</h3>
+            <div class="field"><label>Verified Root Cause</label><input id="roCause" placeholder="e.g. Corroded FPDM ground G401" oninput="buildStory()" /></div>
+            <div class="field"><label>Repair &amp; Proof</label><input id="roCorrection" placeholder="e.g. Cleaned ground, 0.04V drop & 58 psi" oninput="buildStory()" /></div>
+            <textarea id="roStory" rows="6" class="mono" style="font-size:0.8rem; margin-bottom:8px;"></textarea>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="good sm" onclick="copyStory()">Copy 3-C Story</button>
+              <button class="info sm" onclick="saveFixToPhone()">Save Fix to Phone</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>Web Findings &amp; TSB Search <span class="tag">LIVE WEB</span></h2>
+            <div id="webResultsBox" class="muted">Searching web...</div>
+          </div>
+
+          <div class="card">
+            <h2>NHTSA Common Field Complaints <span class="tag">REAL FAILURES</span></h2>
+            <div id="nhtsaTopComp" style="margin-bottom:8px;"></div>
+            <div id="nhtsaComplaintsBox" class="muted">Loading NHTSA records...</div>
+          </div>
+
+          <div class="card">
+            <h3>Your Saved Fixes &amp; Recalls</h3>
+            <div id="shopFixesBox" style="margin-bottom:10px;"></div>
+            <div id="recallsBox" class="muted"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+
+    const KEYS_STORE = "techdiag_mobile_keys_v1";
+    const FIXES_STORE = "techdiag_mobile_fixes_v1";
+
+    let activeCase = { year: "", make: "", model: "", engine: "", concern: "" };
+    let qaHistory = [];
+    let rankedCauses = [];
+    let useAiMode = false;
+    let currentAiQuestion = null;
+
+    function loadKeys() {
+      try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); }
+      catch { return {}; }
+    }
+    function saveKeys() {
+      localStorage.setItem(KEYS_STORE, JSON.stringify({
+        tavily: $("keyTavily").value.trim(),
+        gemini: $("keyGemini").value.trim()
+      }));
+      alert("Keys saved locally on your phone.");
+      $("settingsView").classList.add("hidden");
+    }
+
+    function loadFixes() {
+      try { return JSON.parse(localStorage.getItem(FIXES_STORE) || "[]"); }
+      catch { return []; }
+    }
+
+    function toggleSection(id) {
+      $(id).classList.toggle("hidden");
+    }
+
+    function showToolTab(paneId, btn) {
+      document.querySelectorAll(".tool-pane").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".subtabs button").forEach(b => b.classList.remove("active"));
+      $(paneId).classList.remove("hidden");
+      btn.classList.add("active");
+    }
+
+    function fillSample(y, mk, md, eng, con) {
+      $("inYear").value = y; $("inMake").value = mk; $("inModel").value = md;
+      $("inEngine").value = eng; $("inConcern").value = con;
+    }
+
+    function resetToIntake() {
+      $("diagView").classList.add("hidden");
+      $("btnNewConcern").classList.add("hidden");
+      $("intakeView").classList.remove("hidden");
+    }
+
+    function extractKeywords(concern) {
+      const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not"]);
+      return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
+    }
+
+    function matchConcernTree(concern) {
+      const c = concern.toLowerCase();
+      if (/(no\s*crank|won'?t\s*crank|doesn'?t\s*crank|click.*no\s*start|starter)/.test(c) && !/crank.*no\s*start|cranks.*no\s*start/.test(c)) return "no_crank";
+      if (/(crank.*no\s*start|cranks.*won'?t\s*start|turns\s*over.*no\s*start|extended\s*crank|hard\s*start|no\s*start)/.test(c)) return "crank_nostart";
+      if (/(no\s*comm|u01\d\d|bus\s*off|network|can\s*bus)/.test(c)) return "can_bus";
+      if (/(parasitic|battery\s*dead|drain|overnight|draw|keeps\s*dying)/.test(c)) return "parasitic";
+      if (/(misfire|rough\s*idle|shake|stumble|p030\d|hesitat)/.test(c)) return "misfire";
+      if (/(hv|high\s*voltage|isolation|won'?t\s*ready|p0a\d\d|hybrid|ev\s)/.test(c)) return "hv_isolation";
+      if (/(overheat|hot|coolant|p0128|p0217)/.test(c)) return "overheat";
+      if (/(lean|rich|p0171|p0174|p0172|p0175|fuel\s*trim|stall)/.test(c)) return "fuel_trim";
+      return "crank_nostart";
+    }
+
+    // ====== GUIDED TREES ======
+    const TREES = {
+      crank_nostart: {
+        suspects: [
+          { id: "ckp", name: "CKP / CMP Sync or Immobilizer Inhibit", score: 25, test: "Check scan RPM PID while cranking" },
+          { id: "fuel", name: "Fuel Pump / FPDM / Rail Pressure Loss", score: 30, test: "Check fuel rail pressure KOEO & crank" },
+          { id: "ign", name: "Ignition Coil Feed / Trigger / Secondary", score: 20, test: "Check coil B+ under load & spark" },
+          { id: "mech", name: "Base Compression / Jumped Timing", score: 15, test: "Listen to crank cadence / amp clamp" },
+          { id: "flood", name: "Flooded Cylinders / Skewed ECT / Fuel Quality", score: 10, test: "Clear-flood WOT crank + fuel check" }
+        ],
+        start: "cns_1",
+        nodes: {
+          cns_1: {
+            question: "Crank 3–5s with scan tool connected: Do you see 150–300 RPM AND Security/Immobilizer disarmed?",
+            tool: "Scan Tool (RPM PID + Security Light)",
+            spec: "150–300 RPM steady; Security light not flashing",
+            passLabel: "Yes (Good RPM & Immo OK)",
+            failLabel: "No (0 RPM or Immo Flashing)",
+            passEffects: { ckp: -20, fuel: +10, ign: +10 },
+            failEffects: { ckp: +65, fuel: -20, ign: -20 },
+            passNext: "cns_2", failNext: "cns_ckp"
+          },
+          cns_ckp: {
+            question: "Check CKP 5V/12V power, ground, and signal wire while cranking. Is CKP signal toggling cleanly?",
+            tool: "Lab Scope / DVOM",
+            spec: "Hall: 0–5/12V square wave | VR: >1.5V AC p-p",
+            passLabel: "Yes (Signal Good)", failLabel: "No (Missing Signal/Power)",
+            passEffects: { ckp: +20 }, failEffects: { ckp: +30 },
+            passNext: "cns_2", failNext: "end_ckp"
+          },
+          cns_2: {
+            question: "Listen to cranking sound (or relative compression): Does engine have strong, even compression pulses?",
+            tool: "Amp Clamp / Compression Gauge / Ear",
+            spec: "Even humps; no fast free-spinning cadence",
+            passLabel: "Yes (Even Compression)", failLabel: "No (Fast Spin / Uneven)",
+            passEffects: { mech: -15, fuel: +10, ign: +10 },
+            failEffects: { mech: +75, fuel: -20, ign: -15 },
+            passNext: "cns_3", failNext: "end_mech"
+          },
+          cns_3: {
+            question: "Verify fuel rail pressure (PFI: 40–65 psi; GDI LP: 50–75 & HP >300 psi) AND verify injector pulse while cranking.",
+            tool: "Fuel Gauge / Scan FRP + Noid/Scope",
+            spec: "Pressure builds to spec AND injectors pulse",
+            passLabel: "Yes (Pressure & Pulse OK)", failLabel: "No (Low Pressure / No Pulse)",
+            passEffects: { fuel: -25, ign: +35, flood: +20 },
+            failEffects: { fuel: +65, ign: -15 },
+            passNext: "cns_4", failNext: "end_fuel"
+          },
+          cns_4: {
+            question: "Check ignition coil B+ during crank (>10.5V), ground, and spark/trigger pulse.",
+            tool: "kV Tester / Scope / Test Light",
+            spec: "Crisp trigger + strong spark",
+            passLabel: "Yes (Spark Confirmed)", failLabel: "No (Missing Spark/Power)",
+            passEffects: { ign: -20, flood: +75 }, failEffects: { ign: +65 },
+            passNext: "end_flood", failNext: "end_ign"
+          },
+          end_ckp: { terminal: true, conclusion: "Fault narrowed to CKP/CMP Sync or Immobilizer. Inspect CKP harness/power, tone wheel, or key transponder." },
+          end_mech: { terminal: true, conclusion: "Fault narrowed to Base Compression / Timing. Run compression + leakdown and verify timing marks." },
+          end_fuel: { terminal: true, conclusion: "Fault narrowed to Fuel Delivery or Injector Control. Load-test fuel pump relay/FPDM power & ground." },
+          end_ign: { terminal: true, conclusion: "Fault narrowed to Ignition Power/Ground/Trigger. Voltage-drop coil feed fuse/relay under load." },
+          end_flood: { terminal: true, conclusion: "Sync, Compression, Fuel, and Spark all present: test clear-flood WOT crank, check fuel quality/water, and check ECT skew." }
+        }
+      },
+      no_crank: {
+        suspects: [
+          { id: "batt", name: "Weak Battery / Bad Terminals", score: 35, test: "Check battery voltage under START" },
+          { id: "inh", name: "Start Inhibit (P/N Switch, Brake/Clutch, Immo)", score: 30, test: "Check P/N PID & relay 85/86" },
+          { id: "cable", name: "High Resistance in B+ or Ground Cable", score: 20, test: "Loaded voltage drop at starter" },
+          { id: "starter", name: "Failed Starter / Solenoid", score: 15, test: "Confirm B+, Gnd, S-term at starter" }
+        ],
+        start: "nc_1",
+        nodes: {
+          nc_1: {
+            question: "Measure battery posts resting (≥12.4V) and during START attempt (≥10.0V). Does battery hold voltage?",
+            tool: "DVOM", spec: "≥12.4V KOEO; ≥10.0V under load",
+            passLabel: "Yes (Battery Strong)", failLabel: "No (Drops <10V)",
+            passEffects: { batt: -30, inh: +15, cable: +15 }, failEffects: { batt: +65 },
+            passNext: "nc_2", failNext: "end_batt"
+          },
+          nc_2: {
+            question: "Check Park/Neutral PID and starter relay coil (Pins 85/86) during START: Is relay being commanded?",
+            tool: "Scan Tool + Test Light", spec: "Relay energized when P/N & brake/clutch valid",
+            passLabel: "Yes (Relay Commanded)", failLabel: "No (No Command)",
+            passEffects: { inh: -25, cable: +20, starter: +25 }, failEffects: { inh: +65 },
+            passNext: "nc_3", failNext: "end_inh"
+          },
+          nc_3: {
+            question: "At starter during START: Is B+ stud >11.5V, S-terminal >10.5V, and housing ground drop <0.3V?",
+            tool: "DVOM at Starter", spec: "B+ drop <0.5V, Gnd <0.3V, S-term >10.5V",
+            passLabel: "Yes (Power & Ground Good)", failLabel: "No (Voltage Drop / No S-Feed)",
+            passEffects: { cable: -20, starter: +75 }, failEffects: { cable: +70 },
+            passNext: "end_starter", failNext: "end_cable"
+          },
+          end_batt: { terminal: true, conclusion: "Narrowed to Battery/Posts. Charge, clean terminals, and load-test battery." },
+          end_inh: { terminal: true, conclusion: "Narrowed to Start Inhibit. Check P/N switch, brake/clutch switch, ignition switch, or BCM/ECM driver." },
+          end_cable: { terminal: true, conclusion: "Narrowed to Starter Cable / Relay Contact / Engine Ground Strap voltage drop." },
+          end_starter: { terminal: true, conclusion: "Narrowed to Failed Starter Motor/Solenoid (confirm engine rotates freely by hand!)." }
+        }
+      },
+      can_bus: {
+        suspects: [
+          { id: "term", name: "Open CAN Backbone / Missing Terminator", score: 30, test: "Key-Off Ohms Pin 6–14 (expect 60 Ω)" },
+          { id: "short", name: "CAN Shorted to Voltage/Ground/Together", score: 30, test: "Key-On V_CANH + V_CANL ≈ 5.0V" },
+          { id: "pwr", name: "Offline Module Missing Power/Ground", score: 25, test: "Load-test B+, IGN, Gnd at module" },
+          { id: "mod", name: "Faulty Module Transceiver / Gateway", score: 15, test: "Unplug nodes watching bus" }
+        ],
+        start: "cb_1",
+        nodes: {
+          cb_1: {
+            question: "Key OFF (battery disconnected/asleep): Measure Ω between DLC Pin 6 & Pin 14. Do you read ~60 Ω?",
+            tool: "DVOM (Ohms)", spec: "60 Ω = OK; 120 Ω = open leg; <45 Ω = short/extra node",
+            passLabel: "Yes (~60 Ω)", failLabel: "No (120 Ω, <45 Ω, OL)",
+            passEffects: { term: -25, short: +10, pwr: +15 }, failEffects: { term: +65 },
+            passNext: "cb_2", failNext: "end_term"
+          },
+          cb_2: {
+            question: "KOEO: Measure Pin 6 (CAN-H) & Pin 14 (CAN-L) to Pin 4/5 Gnd. Is Sum ≈ 5.0V (CAN-H ~2.6V, CAN-L ~2.4V)?",
+            tool: "DVOM / Scope", spec: "V_CANH + V_CANL ≈ 5.0V; CAN-H ≥ CAN-L",
+            passLabel: "Yes (~5.0V Sum)", failLabel: "No (Shorted / Asymmetrical)",
+            passEffects: { short: -25, pwr: +40, mod: +20 }, failEffects: { short: +65 },
+            passNext: "cb_3", failNext: "end_short"
+          },
+          cb_3: {
+            question: "At offline module connector, load-test B+, IGN, and Grounds with a test bulb. Do all pass under load?",
+            tool: "Headlight Test Bulb", spec: "Bright bulb / <0.1V ground drop",
+            passLabel: "Yes (Powers & Gnds OK)", failLabel: "No (Bad Feed/Ground)",
+            passEffects: { pwr: -25, mod: +75 }, failEffects: { pwr: +75 },
+            passNext: "end_mod", failNext: "end_pwr"
+          },
+          end_term: { terminal: true, conclusion: "Narrowed to CAN Backbone Open/Termination. Isolate junction connectors branch by branch." },
+          end_short: { terminal: true, conclusion: "Narrowed to CAN Short/Pull-Down. Unplug exterior/water-prone modules (radar, blind-spot, trailer) one by one." },
+          end_pwr: { terminal: true, conclusion: "Narrowed to Power/Ground Feed to offline module." },
+          end_mod: { terminal: true, conclusion: "Narrowed to Defective Module Transceiver or Gateway." }
+        }
+      },
+      parasitic: {
+        suspects: [
+          { id: "fuse", name: "Active Load on Fused Module / Relay", score: 45, test: "Probe fuse pads mV DC (do not pull fuses)" },
+          { id: "wake", name: "Bus Keep-Awake (Ajar Switch / Telematics)", score: 35, test: "Scope CAN/LIN after 45m sleep" },
+          { id: "unfused", name: "Unfused Drain (Alt Diode / Add-On)", score: 20, test: "Amp clamp alternator B+ lead" }
+        ],
+        start: "p_1",
+        nodes: {
+          p_1: {
+            question: "Latch all doors/hood, move smart key ≥20 ft away, wait 30–45 min. Is clamp draw >50 mA?",
+            tool: "Zeroed DC Amp Clamp", spec: "Healthy sleep: ≤50 mA",
+            passLabel: "Yes (>50 mA Draw)", failLabel: "No (≤50 mA Normal)",
+            passEffects: { fuse: +15, wake: +10 }, failEffects: { wake: +40, fuse: -30 },
+            passNext: "p_2", failNext: "end_int"
+          },
+          p_2: {
+            question: "Without pulling fuses, probe fuse test pads on 200 mV DC scale. Did any fuse read >0.2 mV?",
+            tool: "DVOM (mV DC)", spec: "0.0 mV = off; >0.2 mV = active current (use Calculator -> Fuse Draw)",
+            passLabel: "Yes (Found Live Fuse)", failLabel: "No (All Fuses 0.0 mV)",
+            passEffects: { fuse: +45, unfused: -20 }, failEffects: { unfused: +75, fuse: -40 },
+            passNext: "p_3", failNext: "end_unfused"
+          },
+          p_3: {
+            question: "Does unplugging the module/relay on that fuse drop total draw ≤50 mA, OR is a bus wake-up keeping it alive?",
+            tool: "Wiring Diagram / Scope", spec: "Draw drops ≤50 mA when faulty node isolated",
+            passLabel: "Drops When Module Unplugged", failLabel: "External Wake-Up Signal",
+            passEffects: { fuse: +50 }, failEffects: { wake: +65 },
+            passNext: "end_found", failNext: "end_wake"
+          },
+          end_int: { terminal: true, conclusion: "Currently ≤50 mA. Suspect intermittent wake-up (door/hood switch, telematics) or weak battery." },
+          end_unfused: { terminal: true, conclusion: "Narrowed to Unfused Drain: clamp alternator B+ lead (bad diode), starter, or aftermarket add-on." },
+          end_found: { terminal: true, conclusion: "Narrowed to parasitic draw in isolated circuit/module/stuck relay." },
+          end_wake: { terminal: true, conclusion: "Narrowed to Bus Keep-Awake fault (ajar switch or exterior door handle)." }
+        }
+      },
+      misfire: {
+        suspects: [
+          { id: "ign", name: "Ignition Coil / Boot / Spark Plug", score: 35, test: "Swap coil & plug to different cylinders" },
+          { id: "fuel", name: "Fuel Injector / Driver Control", score: 25, test: "Injector balance & fuel trims" },
+          { id: "vac", name: "Vacuum Leak / EGR Stuck Open", score: 20, test: "Compare Idle vs 2500 RPM trims" },
+          { id: "mech", name: "Compression / Valvetrain / VVT", score: 20, test: "Compression / leakdown test" }
+        ],
+        start: "m_1",
+        nodes: {
+          m_1: {
+            question: "Check Mode $06 misfire counts & swap suspect coil/plug to different cylinders: Does misfire follow?",
+            tool: "Scan Tool + Hand Tools", spec: "Misfire moves to donor cylinder = ignition",
+            passLabel: "Yes (Misfire Moved!)", failLabel: "No (Stayed / Random)",
+            passEffects: { ign: +75, fuel: -20, mech: -20 }, failEffects: { ign: -25, fuel: +25, mech: +25, vac: +20 },
+            passNext: "end_ign", failNext: "m_2"
+          },
+          m_2: {
+            question: "Compare Idle vs 2500 RPM Fuel Trims: Do high positive trims (>+10%) drop toward 0% at 2500 RPM?",
+            tool: "Scan Tool", spec: "Improves at 2500 RPM = vacuum leak",
+            passLabel: "Yes (Drops at 2500 RPM)", failLabel: "No (Normal or Worse)",
+            passEffects: { vac: +70 }, failEffects: { vac: -15, mech: +25, fuel: +25 },
+            passNext: "end_vac", failNext: "m_3"
+          },
+          m_3: {
+            question: "Run compression / leakdown on misfiring cylinder(s): Within 10–15% of other cylinders?",
+            tool: "Compression / Leakdown Tester", spec: "≤15% variance",
+            passLabel: "Yes (Compression Good)", failLabel: "No (Low Compression)",
+            passEffects: { mech: -25, fuel: +65 }, failEffects: { mech: +75 },
+            passNext: "end_fuel", failNext: "end_mech"
+          },
+          end_ign: { terminal: true, conclusion: "Narrowed to Faulty Ignition Coil, Boot, or Spark Plug." },
+          end_vac: { terminal: true, conclusion: "Narrowed to Vacuum / Intake / PCV / Brake Booster Leak. Smoke-test intake." },
+          end_fuel: { terminal: true, conclusion: "Narrowed to Fuel Injector Flow or ECM Injector Driver." },
+          end_mech: { terminal: true, conclusion: "Narrowed to Base Engine Mechanical Fault (valve, lifter/cam, head gasket, VVT)." }
+        }
+      },
+      fuel_trim: {
+        suspects: [
+          { id: "vac", name: "Unmetered Air / Vacuum / PCV Leak", score: 35, test: "Smoke test + Idle vs Load trim" },
+          { id: "maf", name: "Skewed / Dirty MAF Sensor", score: 25, test: "Run Calculators -> VE % / MAF at WOT" },
+          { id: "fuel", name: "Low Fuel Pressure / Pump Starvation", score: 25, test: "Load-test fuel pressure" },
+          { id: "exh", name: "Pre-O2 Exhaust Leak / EVAP Purge", score: 15, test: "Check S1 exhaust & pinch purge line" }
+        ],
+        start: "ft_1",
+        nodes: {
+          ft_1: {
+            question: "Are BOTH banks running high positive trims (>+10%) OR only ONE bank?",
+            tool: "Scan Tool (STFT+LTFT)", spec: "Compare B1 vs B2 Total Trim",
+            passLabel: "Both Banks (or 4-Cyl)", failLabel: "Single Bank Only",
+            passEffects: { vac: +15, maf: +20, fuel: +15 }, failEffects: { maf: -20, fuel: -15, exh: +35 },
+            passNext: "ft_2", failNext: "end_single"
+          },
+          ft_2: {
+            question: "Hold 2500 RPM steady (no load) for 30s: Do high positive trims drop back inside ±8%?",
+            tool: "Scan Tool", spec: "Drops = vacuum leak; stays high = fuel or MAF",
+            passLabel: "Yes (Improves at 2500 RPM)", failLabel: "No (Stays High / Worsens)",
+            passEffects: { vac: +65, fuel: -20 }, failEffects: { vac: -20, fuel: +40, maf: +40 },
+            passNext: "end_vac", failNext: "end_fuel_maf"
+          },
+          end_single: { terminal: true, conclusion: "Narrowed to Single-Bank Fault: smoke-test that bank's intake & check pre-O2 exhaust flange." },
+          end_vac: { terminal: true, conclusion: "Narrowed to Vacuum / PCV / Intake Boot Leak or stuck-open EVAP purge." },
+          end_fuel_maf: { terminal: true, conclusion: "Narrowed to Fuel Pressure Starvation OR Under-Reporting MAF (check with VE % calculator)." }
+        }
+      },
+      overheat: {
+        suspects: [
+          { id: "fan", name: "Cooling Fan / Relay / PWM Module", score: 35, test: "Bi-directional scan fan command" },
+          { id: "flow", name: "Thermostat / Air Pocket / Water Pump", score: 35, test: "IR gun upper vs lower rad hose" },
+          { id: "hg", name: "Head Gasket Combustion Leak", score: 20, test: "Block tester fluid check" },
+          { id: "rad", name: "Blocked Radiator Core", score: 10, test: "IR scan across radiator fins" }
+        ],
+        start: "oh_1",
+        nodes: {
+          oh_1: {
+            question: "Does it overheat mainly at IDLE/traffic and cool down when driving >40 mph?",
+            tool: "Scan ECT + Road Observation", spec: "Idle-only overheat = airflow/fans",
+            passLabel: "Yes (Idle Only)", failLabel: "No (Overheats Driving Too)",
+            passEffects: { fan: +60 }, failEffects: { fan: -25, flow: +30, hg: +25 },
+            passNext: "end_fan", failNext: "oh_2"
+          },
+          oh_2: {
+            question: "Hot (>95°C): Is the lower radiator hose cold while the upper hose is scorching hot?",
+            tool: "IR Temp Gun", spec: "Cold lower hose = no circulation",
+            passLabel: "Yes (Lower Hose Cold)", failLabel: "No (Both Hoses Hot)",
+            passEffects: { flow: +65 }, failEffects: { hg: +55, rad: +25 },
+            passNext: "end_flow", failNext: "end_hg"
+          },
+          end_fan: { terminal: true, conclusion: "Narrowed to Cooling Fan Airflow Fault (command fans, test relay/module, check debris)." },
+          end_flow: { terminal: true, conclusion: "Narrowed to Circulation Fault (stuck thermostat, airlock, or water pump)." },
+          end_hg: { terminal: true, conclusion: "Narrowed to Restricted Radiator OR Head Gasket (run combustion gas block test)." }
+        }
+      },
+      hv_isolation: {
+        suspects: [
+          { id: "aux", name: "Weak 12V Aux Battery or HVIL Open", score: 35, test: "Check 12V ≥12.4V & HVIL DTCs" },
+          { id: "comp", name: "External HV Component Leak (A/C / PTC)", score: 40, test: "500V insulation test external branches" },
+          { id: "pack", name: "Internal HV Battery Pack Isolation", score: 25, test: "External branches pass >10 MΩ" }
+        ],
+        start: "hv_1",
+        nodes: {
+          hv_1: {
+            question: "Is 12V aux battery ≥12.4V AND HVIL loop closed (no interlock open DTC)?",
+            tool: "DVOM + Scan Tool", spec: "12V ≥12.4V; HVIL closed",
+            passLabel: "Yes (12V & HVIL OK)", failLabel: "No (12V Low / HVIL Open)",
+            passEffects: { aux: -30, comp: +30, pack: +20 }, failEffects: { aux: +75 },
+            passNext: "hv_2", failNext: "end_aux"
+          },
+          hv_2: {
+            question: "SAFETY: Class 0 gloves, pull MSD, wait discharge, verify <5V DC Live-Dead-Live. Do external branches (A/C Comp, PTC, Inverter) read >10 MΩ at 500V?",
+            tool: "Class 0 Gloves + CAT III/IV Meter + Megohmmeter", spec: ">10 MΩ to chassis",
+            passLabel: "Yes (External >10 MΩ)", failLabel: "No (Low kΩ/MΩ Branch)",
+            passEffects: { comp: -30, pack: +75 }, failEffects: { comp: +75 },
+            passNext: "end_pack", failNext: "end_comp"
+          },
+          end_aux: { terminal: true, conclusion: "Narrowed to 12V Aux Battery or HVIL Open Loop." },
+          end_comp: { terminal: true, conclusion: "Narrowed to External HV Component Isolation Leak (check A/C compressor, PTC heater, orange cables)." },
+          end_pack: { terminal: true, conclusion: "Narrowed to Internal HV Battery Pack Isolation Fault." }
+        }
+      }
+    };
+
+    let activeTreeKey = "crank_nostart";
+    let activeNodeKey = "cns_1";
+
+    // ====== INVESTIGATION ENGINE (RUNS DIRECTLY FROM BROWSER) ======
+    async function startInvestigation() {
+      const year = $("inYear").value.trim();
+      const make = $("inMake").value.trim();
+      const model = $("inModel").value.trim();
+      const engine = $("inEngine").value.trim();
+      const concern = $("inConcern").value.trim();
+
+      if (!year || !make || !model || !concern) {
+        return alert("Please enter Year, Make, Model, and Concern.");
+      }
+
+      activeCase = { year, make, model, engine, concern };
+      qaHistory = [];
+      useAiMode = false;
+      currentAiQuestion = null;
+
+      $("intakeView").classList.add("hidden");
+      $("diagView").classList.remove("hidden");
+      $("btnNewConcern").classList.remove("hidden");
+
+      $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
+      $("activeConcernBanner").textContent = `Concern: "${concern}"`;
+      $("webResultsBox").textContent = "Searching web for common concerns...";
+      $("nhtsaComplaintsBox").textContent = "Querying live NHTSA safety & complaint records...";
+
+      const keywords = extractKeywords(concern);
+      const y = encodeURIComponent(year), mk = encodeURIComponent(make), md = encodeURIComponent(model);
+      const searchQuery = `${year} ${make} ${model} ${engine} ${concern} common fix OR TSB`.replace(/\s+/g, " ").trim();
+      const keys = loadKeys();
+
+      // Run NHTSA + Tavily Web Search in parallel
+      const [recallsRes, complaintsRes, modelsRes, tavilyRes] = await Promise.allSettled([
+        fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/products/vehicle/models?modelYear=${y}&make=${mk}&issueType=c`).then(r => r.json()),
+        fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: keys.tavily
+            ? { "Content-Type": "application/json", "Authorization": `Bearer ${keys.tavily}` }
+            : { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
+          body: JSON.stringify({ query: searchQuery, max_results: 5 })
+        }).then(r => r.ok ? r.json() : Promise.reject(new Error(`Tavily HTTP ${r.status}`)))
+      ]);
+
+      const recalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
+      const complaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
+      const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
+      const webResults = tavilyRes.status === "fulfilled" ? (tavilyRes.value.results || []) : [];
+
+      // Filter NHTSA complaints by keywords
+      const scored = complaints.map(c => {
+        const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
+        let score = 0;
+        keywords.forEach(k => { if (hay.includes(k)) score++; });
+        return { ...c, _score: score };
+      });
+      const matchingComplaints = scored.filter(c => !keywords.length || c._score > 0).sort((a, b) => b._score - a._score).slice(0, 12);
+
+      const compCounts = {};
+      complaints.forEach(c => { const n = (c.components || "GENERAL").trim(); compCounts[n] = (compCounts[n] || 0) + 1; });
+      const topComponents = Object.entries(compCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([component, count]) => ({ component, count }));
+
+      // Model mismatch pills
+      if (complaints.length === 0 && suggestedModels.length) {
+        $("modelFixHints").innerHTML = `Try exact NHTSA model: ` + suggestedModels.slice(0, 7)
+          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation();">${esc(m)}</span>`).join("");
+      } else {
+        $("modelFixHints").innerHTML = "";
+      }
+
+      // Render Web Findings
+      const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+      const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
+      let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
+      if (webResults.length) {
+        webHtml += webResults.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
+      } else {
+        webHtml += `<div class="muted">Live web snippets unavailable right now (hourly keyless cap or offline)—use the direct search links above or add a free Tavily key in &#9881;.</div>`;
+      }
+      $("webResultsBox").innerHTML = webHtml;
+
+      // Render NHTSA
+      $("nhtsaTopComp").innerHTML = topComponents.length
+        ? `<div class="muted">${complaints.length} NHTSA complaints. Top areas:</div>` + topComponents.map(c => `<span class="tag" style="margin:2px;">${esc(c.component)} (${c.count})</span>`).join("")
+        : "";
+      $("nhtsaComplaintsBox").innerHTML = matchingComplaints.length
+        ? matchingComplaints.slice(0, 5).map(c => `<div class="item"><strong>${esc(c.components || "GENERAL")}</strong> <span class="muted">${esc(c.dateComplaintFiled || "")}</span><div style="margin-top:3px;">${esc(c.summary)}</div></div>`).join("")
+        : `<div class="muted">No NHTSA complaints matched those exact keywords.</div>`;
+
+      // Render Saved Phone Fixes + Recalls
+      const savedFixes = loadFixes().filter(f =>
+        f.make.toLowerCase() === make.toLowerCase() &&
+        f.model.toLowerCase().includes(model.toLowerCase()) &&
+        String(f.year) === String(year)
+      );
+      $("shopFixesBox").innerHTML = savedFixes.length
+        ? savedFixes.map(f => `<div class="alert ok"><strong>Your Saved Fix:</strong> ${esc(f.cause)}<br/><span class="muted">${esc(f.testSpec)}</span></div>`).join("")
+        : `<div class="muted">No saved fixes on your phone for this vehicle yet.</div>`;
+
+      $("recallsBox").innerHTML = recalls.length
+        ? recalls.map(r => `<div class="item"><strong>Recall ${esc(r.NHTSACampaignNumber)} (${esc(r.Component)}):</strong> ${esc(r.Summary)}</div>`).join("")
+        : `<div class="muted">0 NHTSA recalls found.</div>`;
+
+      // Start AI mode if Gemini key exists, otherwise Local Guided Tree
+      if (keys.gemini) {
+        const ok = await initGeminiSession(keys.gemini, webResults, matchingComplaints);
+        if (ok) { buildStory(); return; }
+      }
+      useAiMode = false;
+      $("diagModeTag").textContent = "GUIDED TREE MODE";
+      initLocalTree(matchConcernTree(concern));
+      buildStory();
+    }
+
+    // ====== OPTIONAL GEMINI AI NARROWING ======
+    async function callGemini(apiKey, promptText) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = await res.json();
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      return JSON.parse(raw);
+    }
+
+    async function initGeminiSession(apiKey, webResults, nhtsaList) {
+      $("diagModeTag").textContent = "GEMINI AI + WEB";
+      $("questionBox").innerHTML = `<div class="muted">AI analyzing web findings &amp; generating first pinpoint question...</div>`;
+      try {
+        const webTxt = webResults.map(r => `- ${r.title}: ${r.content}`).join("\n");
+        const nhtsaTxt = nhtsaList.slice(0, 4).map(c => `- [${c.components}] ${c.summary}`).join("\n");
+        const prompt = `You are a Master Automotive Diagnostic Technician guiding a skilled tech.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
+Concern: ${activeCase.concern}
+Web Findings:\n${webTxt || "None"}\nNHTSA Reports:\n${nhtsaTxt || "None"}
+
+Return strict JSON ONLY:
+{
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
+  "nextQuestion": {
+    "question": "Specific diagnostic question/test to narrow causes",
+    "tool": "Scan Tool / DVOM / Lab Scope / Fuel Gauge",
+    "spec": "Expected good spec",
+    "passLabel": "Yes / Pass",
+    "failLabel": "No / Fail"
+  }
+}`;
+        const parsed = await callGemini(apiKey, prompt);
+        useAiMode = true;
+        rankedCauses = parsed.rankedCauses || [];
+        currentAiQuestion = parsed.nextQuestion;
+        renderAiQuestion();
+        renderRankedCauses();
+        return true;
+      } catch (e) {
+        console.warn("Gemini fallback to local tree:", e);
+        return false;
+      }
+    }
+
+    function renderAiQuestion() {
+      const q = currentAiQuestion;
+      $("questionBox").innerHTML = `
+        <div class="step-box">
+          <div class="tag" style="margin-bottom:6px;">Tool: ${esc(q.tool || "DVOM / Scan Tool")}</div>
+          <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">${esc(q.question)}</div>
+          <div class="alert"><strong>Expected Spec:</strong> ${esc(q.spec || "See OEM spec")}</div>
+          <div class="field"><label>Measured Reading (Optional)</label><input id="stepMeas" placeholder="e.g. 210 RPM, 58 psi, 0.12V..." /></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="good" style="flex:1;" onclick="answerAi('${esc(q.passLabel || "Yes / Pass")}')">${esc(q.passLabel || "Yes / Pass")}</button>
+            <button class="bad" style="flex:1;" onclick="answerAi('${esc(q.failLabel || "No / Fail")}')">${esc(q.failLabel || "No / Fail")}</button>
+          </div>
+        </div>`;
+    }
+
+    async function answerAi(outcome) {
+      const meas = ($("stepMeas")?.value || "").trim();
+      qaHistory.push({ question: currentAiQuestion.question, outcome, measurement: meas });
+      renderQaHistory();
+      buildStory();
+      $("questionBox").innerHTML = `<div class="muted">Updating possibilities &amp; next test...</div>`;
+
+      try {
+        const keys = loadKeys();
+        const histTxt = qaHistory.map((q, i) => `Step ${i + 1}: ${q.question}\nResult: ${q.outcome} ${q.measurement ? "(" + q.measurement + ")" : ""}`).join("\n");
+        const prompt = `Master Auto Tech narrowing a fault.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
+Concern: ${activeCase.concern}
+Tests Done:\n${histTxt}
+
+Return JSON ONLY:
+{
+  "resolved": boolean,
+  "conclusion": "string (if resolved)",
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
+  "nextQuestion": { "question": "string", "tool": "string", "spec": "string", "passLabel": "Yes / Pass", "failLabel": "No / Fail" }
+}`;
+        const parsed = await callGemini(keys.gemini, prompt);
+        rankedCauses = parsed.rankedCauses || rankedCauses;
+        renderRankedCauses();
+        if (parsed.resolved) {
+          $("questionBox").innerHTML = `<div class="alert ok"><strong>Diagnosis Narrowed</strong><br/>${esc(parsed.conclusion)}</div>`;
+        } else {
+          currentAiQuestion = parsed.nextQuestion;
+          renderAiQuestion();
+        }
+      } catch (e) {
+        $("questionBox").innerHTML = `<div class="alert danger">AI error (${esc(e.message)}). Switching to local tree.</div>`;
+        initLocalTree(matchConcernTree(activeCase.concern));
+      }
+    }
+
+    // ====== LOCAL TREE ENGINE ======
+    function initLocalTree(treeKey) {
+      activeTreeKey = TREES[treeKey] ? treeKey : "crank_nostart";
+      activeNodeKey = TREES[activeTreeKey].start;
+      rankedCauses = TREES[activeTreeKey].suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
+      renderLocalQuestion();
+      renderRankedCauses();
+    }
+
+    function renderLocalQuestion() {
+      const node = TREES[activeTreeKey].nodes[activeNodeKey];
+      if (node.terminal) {
+        $("questionBox").innerHTML = `<div class="alert ok"><strong>Diagnosis Narrowed</strong><br/>${esc(node.conclusion)}</div><button class="sm" onclick="initLocalTree('${activeTreeKey}')">Restart Tree</button>`;
+        return;
+      }
+      $("questionBox").innerHTML = `
+        <div class="step-box">
+          <div class="tag" style="margin-bottom:6px;">Tool: ${esc(node.tool)}</div>
+          <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">${esc(node.question)}</div>
+          <div class="alert"><strong>Expected Spec:</strong> ${esc(node.spec)}</div>
+          <div class="field"><label>Measured Reading (Optional)</label><input id="stepMeas" placeholder="e.g. 220 RPM, 56 psi, 0.09V..." /></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="good" style="flex:1;" onclick="answerLocal('PASS')">${esc(node.passLabel)}</button>
+            <button class="bad" style="flex:1;" onclick="answerLocal('FAIL')">${esc(node.failLabel)}</button>
+          </div>
+        </div>`;
+    }
+
+    function answerLocal(outcome) {
+      const node = TREES[activeTreeKey].nodes[activeNodeKey];
+      const meas = ($("stepMeas")?.value || "").trim();
+      qaHistory.push({ question: node.question, outcome: outcome === "PASS" ? node.passLabel : node.failLabel, measurement: meas });
+
+      const effects = outcome === "PASS" ? node.passEffects : node.failEffects;
+      if (effects) {
+        rankedCauses = rankedCauses.map(c => ({
+          ...c, confidence: Math.max(2, Math.min(98, c.confidence + (effects[c.id] || 0)))
+        })).sort((a, b) => b.confidence - a.confidence);
+      }
+
+      activeNodeKey = outcome === "PASS" ? node.passNext : node.failNext;
+      renderLocalQuestion();
+      renderRankedCauses();
+      renderQaHistory();
+      buildStory();
+    }
+
+    function renderRankedCauses() {
+      $("rankedCausesBox").innerHTML = rankedCauses.map(c => `
+        <div class="cause-bar-bg">
+          <div style="display:flex; justify-content:space-between; font-weight:600; gap:8px;">
+            <span>${esc(c.cause)}</span>
+            <span class="mono" style="color:var(--amber);">${Math.round(c.confidence)}%</span>
+          </div>
+          <div class="progress"><div style="width:${Math.min(100, Math.max(3, c.confidence))}%"></div></div>
+          <div class="muted">${esc(c.why || ("Check: " + (c.confirmTest || "")))}</div>
+        </div>`).join("");
+    }
+
+    function renderQaHistory() {
+      $("qaHistoryBox").innerHTML = qaHistory.map((h, i) => `
+        <div class="item">
+          <strong>Step ${i + 1}:</strong> ${esc(h.question)}<br/>
+          <span style="color:var(--cyan);">${esc(h.outcome)}</span>
+          ${h.measurement ? `<span class="muted"> | ${esc(h.measurement)}</span>` : ""}
+        </div>`).join("");
+    }
+
+    // ====== 3-C STORY & LOCAL FIX MEMORY ======
+    function buildStory() {
+      const lines = [
+        `VEHICLE: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`,
+        `CONCERN: ${activeCase.concern}`,
+        `PINPOINT TESTS:`
+      ];
+      qaHistory.forEach((h, i) => lines.push(`${i + 1}. ${h.question} -> ${h.outcome}${h.measurement ? " (" + h.measurement + ")" : ""}`));
+      lines.push(`CAUSE: ${$("roCause").value.trim() || "[Enter root cause]"}`);
+      lines.push(`CORRECTION: ${$("roCorrection").value.trim() || "[Enter repair & verification]"}`);
+      $("roStory").value = lines.join("\n");
+    }
+
+    function copyStory() {
+      buildStory();
+      navigator.clipboard.writeText($("roStory").value).then(() => alert("3-C Story copied."));
+    }
+
+    function saveFixToPhone() {
+      const cause = $("roCause").value.trim();
+      const testSpec = $("roCorrection").value.trim();
+      if (!cause) return alert("Enter Verified Root Cause first.");
+      const fixes = loadFixes();
+      fixes.unshift({ ...activeCase, cause, testSpec, date: new Date().toLocaleDateString() });
+      localStorage.setItem(FIXES_STORE, JSON.stringify(fixes));
+      alert("Saved to your phone's fix database!");
+    }
+
+    // ====== BAY CALCULATORS ======
+    const FUSE_RES_MOHM = {
+      MINI:   { "2": 55.6, "3": 33.75, "5": 17.75, "7.5": 10.85, "10": 7.50, "15": 4.80, "20": 3.40, "25": 2.60, "30": 2.05 },
+      ATO:    { "2": 53.5, "3": 31.1, "5": 17.85, "7.5": 10.91, "10": 7.70, "15": 4.80, "20": 3.38, "25": 2.52, "30": 1.97, "40": 1.44 },
+      MICRO2: { "5": 17.4, "7.5": 10.8, "10": 7.70, "15": 4.90, "20": 3.50, "25": 2.60, "30": 2.10 },
+      MAXI:   { "20": 3.10, "30": 1.95, "40": 1.42, "50": 1.10, "60": 0.89, "70": 0.64, "80": 0.54 }
+    };
+    function populateFuseRatings() {
+      const t = $("fuseType").value;
+      $("fuseRating").innerHTML = Object.keys(FUSE_RES_MOHM[t])
+        .map(a => `<option value="${a}" ${a === "10" || a === "20" ? "selected" : ""}>${a}A (${FUSE_RES_MOHM[t][a]} mΩ)</option>`).join("");
+    }
+    function calcFuseDraw() {
+      const t = $("fuseType").value, a = $("fuseRating").value;
+      const mv = parseFloat($("fuseMv").value) || 0, ah = parseFloat($("battAh").value) || 70;
+      const ma = (mv / FUSE_RES_MOHM[t][a]) * 1000;
+      const hrs = ma > 0 ? (ah * 0.5) / (ma / 1000) : Infinity;
+      $("fuseDrawResult").innerHTML = `<div class="alert ${ma > 50 ? "danger" : "ok"}"><strong>${ma.toFixed(0)} mA (${(ma / 1000).toFixed(3)} A)</strong> &bull; Hrs to 50% SoC: ${hrs === Infinity ? "∞" : hrs.toFixed(1) + "h"}</div>`;
+    }
+    function calcVE() {
+      const disp = parseFloat($("veDisp").value) || 0, rpm = parseFloat($("veRpm").value) || 0;
+      const maf = parseFloat($("veMaf").value) || 0, map = parseFloat($("veMap").value) || 0;
+      const tK = (parseFloat($("veIat").value) || 25) + 273.15;
+      const theor = ((disp * rpm) / 120) * (map / (0.28705 * tK));
+      const ve = theor > 0 ? (maf / theor) * 100 : 0;
+      $("veResult").innerHTML = `<div class="alert ${ve < 72 ? "danger" : "ok"}"><strong>100% Theor: ${theor.toFixed(1)} g/s | VE: ${ve.toFixed(1)}%</strong></div>`;
+    }
+    function calcTrim() {
+      const i1 = parseFloat($("trimIdle1").value) || 0, i2 = parseFloat($("trimIdle2").value) || 0, ld = parseFloat($("trimLoad").value) || 0;
+      const avg = (i1 + i2) / 2;
+      let msg = "Within ±10% normal control.";
+      if (avg > 10 && ld < avg - 6 && Math.abs(ld) < 10) msg = "Drops under load: Vacuum / Unmetered Air Leak.";
+      else if (avg > 10 && ld >= avg - 3) msg = "Stays high under load: Fuel Starvation or Skewed MAF.";
+      else if (avg < -10) msg = "Negative trims: Stuck EVAP purge, leaking injector, or over-reporting MAF.";
+      $("trimResult").innerHTML = `<div class="alert"><strong>Idle Avg: ${avg.toFixed(1)}% | Load: ${ld.toFixed(1)}%</strong><br/>${msg}</div>`;
+    }
+    function calcCAN() {
+      const o = parseFloat($("canOhms").value), h = parseFloat($("canH").value), l = parseFloat($("canL").value);
+      const sum = h + l;
+      const oMsg = (o >= 57 && o <= 64) ? "60 Ω OK" : (o >= 110 && o <= 130) ? "120 Ω (Open leg)" : "Abnormal Ω";
+      const vMsg = (Math.abs(sum - 5.0) <= 0.45 && h >= l) ? `Sum ${sum.toFixed(2)}V OK` : `Asymmetrical (${sum.toFixed(2)}V)`;
+      $("canResult").innerHTML = `<div class="alert ${(o >= 57 && o <= 64 && Math.abs(sum - 5.0) <= 0.45) ? "ok" : "danger"}"><strong>${oMsg}</strong> &bull; ${vMsg}</div>`;
+    }
+    function calcVDrop() {
+      const a = parseFloat($("vdAmps").value) || 0, p = parseFloat($("vdPos").value) || 0, g = parseFloat($("vdGnd").value) || 0;
+      const rp = a > 0 ? (p / a) * 1000 : 0, rg = a > 0 ? (g / a) * 1000 : 0;
+      $("vdResult").innerHTML = `<div class="alert ${(p > 0.2 || g > 0.2) ? "danger" : "ok"}"><strong>Pos: ${p.toFixed(2)}V (${rp.toFixed(0)} mΩ) | Gnd: ${g.toFixed(2)}V (${rg.toFixed(0)} mΩ)</strong></div>`;
+    }
+    const SCOPE_ROWS = [
+      ["CKP (Hall)", "5V/12V, 2–10ms", "Crisp square wave", "Hot dropouts, gnd >0.3V"],
+      ["CKP (VR)", "±20V AC, 5–10ms", "Sine wave >1.5V p-p", "Bent tooth, low crank V"],
+      ["GDI Injector", "100V/div + 10A", "65–90V spike, 10A peak", "Missing boost, shorted >15A"],
+      ["CAN-H / L", "2V/div, 20–50µs", "Mirror 2.5→3.5 & 1.5V", "Rounded edges, stuck rail"],
+      ["Alt Ripple", "AC 200mV, 1–2ms", "<300–500 mV p-p", "Spikes >1V p-p (bad diode)"]
+    ];
+    $("scopeBody").innerHTML = SCOPE_ROWS.map(r => `<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+
+    // Init saved keys & calculators
+    const savedK = loadKeys();
+    $("keyTavily").value = savedK.tavily || "";
+    $("keyGemini").value = savedK.gemini || "";
+    populateFuseRatings();
+    calcFuseDraw(); calcVE(); calcTrim(); calcCAN(); calcVDrop();
+  </script>
+</body>
+</html>
