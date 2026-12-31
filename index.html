@@ -185,34 +185,34 @@
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btnNewConcern" class="sm hidden" onclick="resetToIntake()">&larr; New</button>
       <button class="sm info" onclick="toggleSection('toolsView')">Calculators</button>
-      <button class="sm" onclick="toggleSection('settingsView')">&#9881; AI/Web Keys</button>
+      <button class="sm" onclick="toggleSection('settingsView')">&#128274; Shop PIN</button>
     </div>
   </header>
 
   <div class="container">
+    <!-- SHOP PIN & SETTINGS PANEL -->
     <section id="settingsView" class="card hidden">
-      <h2>Organic AI &amp; Live Web Setup <span class="tag">STORED ONLY ON YOUR PHONE</span></h2>
-      <div class="alert warn">
-        <strong>How to unlock full 2-way organic AI conversation (Free, 60 seconds, no credit card):</strong><br/>
-        1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a> &rarr; sign in with Gmail &rarr; tap <strong>Create API key</strong> &rarr; Copy.<br/>
-        2. Paste your <code>AQ.</code> key below and tap <strong>Save Keys to Phone</strong>.
-      </div>
+      <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY CONNECTED</span></h2>
+      <p class="muted" style="margin-top:0;">
+        Your app is connected to your private Cloudflare AI relay (<code>techdiag-ai.mattchugee.workers.dev</code>). Enter your Shop PIN once per device to unlock Organic AI Chat.
+      </p>
       <div class="grid-2">
         <div class="field">
-          <label>Google Gemini API Key (Enables Organic 2-Way AI Chat)</label>
-          <input id="keyGemini" type="password" placeholder="AQ.... or AIza..." />
+          <label>Shop PIN (Saved Locally on This Device)</label>
+          <input id="shopPinSetting" type="password" inputmode="numeric" placeholder="Enter Shop PIN..." />
         </div>
         <div class="field">
-          <label>Tavily Web Search Key (Optional — 1,000 free/mo at tavily.com)</label>
-          <input id="keyTavily" type="password" placeholder="tvly-... (leave blank for free keyless mode)" />
+          <label>Optional Personal Tavily Key (Override)</label>
+          <input id="keyTavily" type="password" placeholder="tvly-... (optional)" />
         </div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="primary sm" onclick="saveKeys()">Save Keys to Phone</button>
+        <button class="primary sm" onclick="saveSettings()">Save PIN to Device</button>
         <button class="sm" onclick="toggleSection('settingsView')">Close</button>
       </div>
     </section>
 
+    <!-- BAY CALCULATORS & SCOPE GUIDE -->
     <section id="toolsView" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">Bay Calculators &amp; Scope Guide</h2>
@@ -290,9 +290,10 @@
       </div>
     </section>
 
+    <!-- VIEW 1: CLEAN OPENING INTAKE -->
     <section id="intakeView" class="intake-wrap">
       <div class="card">
-        <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA</span></h2>
+        <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA + AI</span></h2>
         <p class="muted" style="margin-top:0;">Enter vehicle info and concern. Choose Make to load the emblem watermark, search web &amp; NHTSA, and start a guided diagnostic conversation.</p>
 
         <div class="grid-4">
@@ -331,6 +332,7 @@
       </div>
     </section>
 
+    <!-- VIEW 2: ACTIVE GUIDED DIAGNOSIS -->
     <section id="diagView" class="hidden">
       <div class="card" style="padding:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
@@ -352,16 +354,22 @@
       </div>
 
       <div class="grid-2">
+        <!-- LEFT COLUMN -->
         <div>
           <div class="card">
             <h2>
               Diagnostic Conversation
-              <span id="diagModeTag" class="tag">LOCAL TREE</span>
+              <span id="diagModeTag" class="tag">CONNECTING AI...</span>
             </h2>
 
-            <div id="aiUpsellBanner" class="alert warn hidden" style="font-size:0.84rem;">
-              Running on <strong>Built-In Local Trees</strong> (pre-written inside this file). Want true 2-way AI conversation for <em>any</em> car &amp; symptom?
-              <a href="#" onclick="toggleSection('settingsView'); return false;"><strong>Tap here to add a free 60-second Gemini key</strong></a> (no credit card).
+            <!-- Inline Shop PIN Unlock Box (Shown only if PIN missing or wrong) -->
+            <div id="pinUnlockBox" class="alert warn hidden">
+              <strong>Enter Shop PIN to Unlock Organic AI Chat</strong>
+              <div class="muted" style="margin:4px 0 8px;">Your PIN saves on this phone/tablet so you only enter it once.</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="inlinePinInput" type="password" inputmode="numeric" style="flex:1; min-width:140px;" placeholder="Shop PIN..." onkeydown="if(event.key==='Enter') unlockWithPin();" />
+                <button class="primary sm" onclick="unlockWithPin()">Unlock AI</button>
+              </div>
             </div>
 
             <div id="chatThread" class="chat-thread"></div>
@@ -400,6 +408,7 @@
           </div>
         </div>
 
+        <!-- RIGHT COLUMN -->
         <div>
           <div class="card">
             <h2>Exploded Views &amp; Part Locations <span class="tag">LOCATOR + OEM</span></h2>
@@ -434,11 +443,13 @@
   </div>
 
   <script>
-    const $ = id => document.getElementById(id);
-    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
-
+    const WORKER_URL = "https://techdiag-ai.mattchugee.workers.dev";
+    const PIN_STORE = "techdiag_shop_pin_v1";
     const KEYS_STORE = "techdiag_mobile_keys_v1";
     const FIXES_STORE = "techdiag_mobile_fixes_v1";
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
 
     let activeCase = { year: "", make: "", model: "", engine: "", concern: "" };
     let chatMessages = [];
@@ -448,6 +459,36 @@
     let useAiMode = false;
     let allNhtsaComplaints = [];
     let activeComplaintFilter = "MATCHED";
+    let pendingAiMsg = null;
+
+    function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
+    function savePinVal(p) { localStorage.setItem(PIN_STORE, p.trim()); $("shopPinSetting").value = p.trim(); }
+    function loadKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); } catch { return {}; } }
+    function saveSettings() {
+      savePinVal($("shopPinSetting").value);
+      localStorage.setItem(KEYS_STORE, JSON.stringify({ tavily: $("keyTavily").value.trim() }));
+      alert("Shop PIN saved on this device.");
+      $("settingsView").classList.add("hidden");
+    }
+    function loadFixes() { try { return JSON.parse(localStorage.getItem(FIXES_STORE) || "[]"); } catch { return []; } }
+    function toggleSection(id) { $(id).classList.toggle("hidden"); }
+    function showToolTab(paneId, btn) {
+      document.querySelectorAll(".tool-pane").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".subtabs button").forEach(b => b.classList.remove("active"));
+      $(paneId).classList.remove("hidden"); btn.classList.add("active");
+    }
+    function fillSample(y, mk, md, eng, con) {
+      $("inYear").value = y; $("inMake").value = mk; $("inModel").value = md;
+      $("inEngine").value = eng; $("inConcern").value = con;
+      updateMakeLogo(mk);
+    }
+    function resetToIntake() {
+      $("diagView").classList.add("hidden"); $("btnNewConcern").classList.add("hidden"); $("intakeView").classList.remove("hidden");
+    }
+    function extractKeywords(concern) {
+      const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
+      return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
+    }
 
     function updateMakeLogo(makeRaw) {
       const box = $("makeWatermark");
@@ -796,8 +837,7 @@
           { id: "mod", name: "Faulty Module Transceiver / Gateway", score: 15, test: "Unplug suspect nodes watching bus" }
         ],
         steps: [
-          { q: "Key OFF (battery disconnected/bus asleep): Measure Ω between OBD-II Pin 6 and Pin 14. Do you read ~60 Ω?", yes: "60 Ω termination is healthy. Reconnect battery, KOEO: measure Pin 6 (CAN-H) and Pin 14 (CAN-L) to Pin 4/5 ground. What voltages do you read?", no: "120 Ω = open leg/missing terminator; <45 Ω = short/extra node. Isolate junction/star connectors branch-by-branch." },
-          { q: "At the offline module connector, load-test B+, IGN, and Grounds with a headlight test bulb. Do all pass?", yes: "Bus and module powers/grounds are good—faulty transceiver inside the offline module or gateway block.", no: "Repair the missing fuse, relay, or corroded power/ground feed to that module." }
+          { q: "Key OFF (battery disconnected/bus asleep): Measure Ω between OBD-II Pin 6 and Pin 14. Do you read ~60 Ω?", yes: "60 Ω termination is healthy. Reconnect battery, KOEO: measure Pin 6 (CAN-H) and Pin 14 (CAN-L) to Pin 4/5 ground. What voltages do you read?", no: "120 Ω = open leg/missing terminator; <45 Ω = short/extra node. Isolate junction/star connectors branch-by-branch." }
         ]
       },
       parasitic: {
@@ -861,31 +901,6 @@
     let activeTreeKey = "crank_nostart";
     let localStepIdx = 0;
 
-    function loadKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); } catch { return {}; } }
-    function saveKeys() {
-      localStorage.setItem(KEYS_STORE, JSON.stringify({ tavily: $("keyTavily").value.trim(), gemini: $("keyGemini").value.trim() }));
-      alert("Keys saved locally on your phone."); $("settingsView").classList.add("hidden");
-    }
-    function loadFixes() { try { return JSON.parse(localStorage.getItem(FIXES_STORE) || "[]"); } catch { return []; } }
-    function toggleSection(id) { $(id).classList.toggle("hidden"); }
-    function showToolTab(paneId, btn) {
-      document.querySelectorAll(".tool-pane").forEach(p => p.classList.add("hidden"));
-      document.querySelectorAll(".subtabs button").forEach(b => b.classList.remove("active"));
-      $(paneId).classList.remove("hidden"); btn.classList.add("active");
-    }
-    function fillSample(y, mk, md, eng, con) {
-      $("inYear").value = y; $("inMake").value = mk; $("inModel").value = md;
-      $("inEngine").value = eng; $("inConcern").value = con;
-      updateMakeLogo(mk);
-    }
-    function resetToIntake() {
-      $("diagView").classList.add("hidden"); $("btnNewConcern").classList.add("hidden"); $("intakeView").classList.remove("hidden");
-    }
-    function extractKeywords(concern) {
-      const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
-      return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
-    }
-
     function matchConcernTree(concern) {
       const c = concern.toLowerCase();
       if (/(no\s*crank|won'?t\s*crank|doesn'?t\s*crank|click.*no\s*start|starter)/.test(c) && !/crank.*no\s*start|cranks.*no\s*start/.test(c)) return "no_crank";
@@ -899,6 +914,31 @@
       return null;
     }
 
+    async function fetchWebSearch(query) {
+      const pin = loadPin();
+      const keys = loadKeys();
+      // Try Worker /web first if PIN exists, else keyless Tavily directly
+      if (pin && !keys.tavily) {
+        try {
+          const r = await fetch(`${WORKER_URL}/web`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-shop-pin": pin },
+            body: JSON.stringify({ query })
+          });
+          if (r.ok) return await r.json();
+        } catch {}
+      }
+      const r = await fetch("https://api.tavily.com/search", {
+        method: "POST",
+        headers: keys.tavily
+          ? { "Content-Type": "application/json", "Authorization": `Bearer ${keys.tavily}` }
+          : { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
+        body: JSON.stringify({ query, max_results: 5 })
+      });
+      if (!r.ok) throw new Error(`Tavily HTTP ${r.status}`);
+      return await r.json();
+    }
+
     async function startInvestigation(preserveChat = false) {
       const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
             model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
@@ -910,10 +950,12 @@
       activeCase = { year, make, model, engine, concern };
       if (!preserveChat) chatMessages = [];
       useAiMode = false;
+      pendingAiMsg = null;
 
       $("intakeView").classList.add("hidden");
       $("diagView").classList.remove("hidden");
       $("btnNewConcern").classList.remove("hidden");
+      $("pinUnlockBox").classList.add("hidden");
 
       $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
       $("activeConcernBanner").textContent = `Concern: "${concern}"`;
@@ -923,25 +965,18 @@
       const keywords = extractKeywords(concern);
       const y = encodeURIComponent(year), mk = encodeURIComponent(make), md = encodeURIComponent(model);
       const searchQuery = `${year} ${make} ${model} ${engine} ${concern} common fix OR TSB`.replace(/\s+/g, " ").trim();
-      const keys = loadKeys();
 
-      const [recallsRes, complaintsRes, modelsRes, tavilyRes] = await Promise.allSettled([
+      const [recallsRes, complaintsRes, modelsRes, webRes] = await Promise.allSettled([
         fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
         fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
         fetch(`https://api.nhtsa.gov/products/vehicle/models?modelYear=${y}&make=${mk}&issueType=c`).then(r => r.json()),
-        fetch("https://api.tavily.com/search", {
-          method: "POST",
-          headers: keys.tavily
-            ? { "Content-Type": "application/json", "Authorization": `Bearer ${keys.tavily}` }
-            : { "Content-Type": "application/json", "X-Tavily-Access-Mode": "keyless" },
-          body: JSON.stringify({ query: searchQuery, max_results: 5 })
-        }).then(r => r.ok ? r.json() : Promise.reject(new Error(`Tavily HTTP ${r.status}`)))
+        fetchWebSearch(searchQuery)
       ]);
 
       const recalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
       allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
       const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
-      liveWebContext = tavilyRes.status === "fulfilled" ? (tavilyRes.value.results || []) : [];
+      liveWebContext = webRes.status === "fulfilled" ? (webRes.value.results || []) : [];
 
       allNhtsaComplaints = allNhtsaComplaints.map(c => {
         const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
@@ -964,7 +999,7 @@
       if (liveWebContext.length) {
         webHtml += liveWebContext.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
       } else {
-        webHtml += `<div class="muted">Live snippets unavailable right now—use the search links above or add a free Tavily key in &#9881;.</div>`;
+        webHtml += `<div class="muted">Live snippets unavailable right now—use the search links above.</div>`;
       }
       $("webResultsBox").innerHTML = webHtml;
 
@@ -988,16 +1023,11 @@
       activeTreeKey = matchedTree || "crank_nostart";
       renderWiringSection(activeTreeKey);
 
-      if (keys.gemini) {
-        $("aiUpsellBanner").classList.add("hidden");
-        const ok = await runGeminiTurn(keys.gemini, null, true);
-        if (ok) { buildStory(); return; }
+      // Connect to Cloudflare Worker Organic AI
+      const ok = await runWorkerAiTurn(null);
+      if (!ok && !$("pinUnlockBox").classList.contains("hidden") === false) {
+        initLocalChat(matchedTree);
       }
-
-      useAiMode = false;
-      $("diagModeTag").textContent = "LOCAL TREE";
-      $("aiUpsellBanner").classList.remove("hidden");
-      initLocalChat(matchedTree);
       buildStory();
     }
 
@@ -1011,35 +1041,42 @@
       startInvestigation(true);
     }
 
-    async function callGeminiJson(apiKey, promptText) {
-      const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-      let lastErr = null;
-      for (const model of models) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.25 }
-            })
-          });
-          if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error(`HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
-          }
-          const data = await res.json();
-          return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text);
-        } catch (e) {
-          lastErr = e;
-        }
+    // ====== CLOUDFLARE WORKER AI RELAY CALLS ======
+    async function callWorkerAi(promptText) {
+      const pin = loadPin();
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-shop-pin": pin
+        },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || data.needPin) {
+        const err = new Error(data.error || "Shop PIN required");
+        err.needPin = true;
+        throw err;
       }
-      throw lastErr;
+      if (!res.ok) {
+        throw new Error(data.error || `Worker HTTP ${res.status}`);
+      }
+      let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      raw = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      return JSON.parse(raw);
     }
 
-    async function runGeminiTurn(apiKey, userMsg, isFirst = false) {
-      useAiMode = true;
-      $("diagModeTag").textContent = "ORGANIC AI + WEB";
+    async function unlockWithPin() {
+      const pin = $("inlinePinInput").value.trim();
+      if (!pin) return alert("Enter your Shop PIN.");
+      savePinVal(pin);
+      $("pinUnlockBox").classList.add("hidden");
+      const msgToRetry = pendingAiMsg;
+      pendingAiMsg = null;
+      await runWorkerAiTurn(msgToRetry);
+    }
+
+    async function runWorkerAiTurn(userMsg) {
       if (userMsg) {
         chatMessages.push({ role: "tech", text: userMsg });
         renderChat();
@@ -1081,7 +1118,10 @@ Instructions:
 }`;
 
       try {
-        const parsed = await callGeminiJson(apiKey, prompt);
+        const parsed = await callWorkerAi(prompt);
+        useAiMode = true;
+        $("diagModeTag").textContent = "ORGANIC AI + WEB";
+        $("pinUnlockBox").classList.add("hidden");
         chatMessages = chatMessages.filter(m => !m.temp);
         chatMessages.push({ role: "bot", text: parsed.reply });
         rankedCauses = parsed.rankedCauses || rankedCauses;
@@ -1096,8 +1136,27 @@ Instructions:
         return true;
       } catch (err) {
         chatMessages = chatMessages.filter(m => !m.temp);
-        chatMessages.push({ role: "bot", text: `AI key error (${err.message}). Switching to Local Mode—check your key in ⚙️ AI/Web Keys.` });
+        if (err.needPin) {
+          useAiMode = false;
+          $("diagModeTag").textContent = "PIN REQUIRED";
+          pendingAiMsg = userMsg;
+          if (userMsg) chatMessages.pop();
+          $("pinUnlockBox").classList.remove("hidden");
+          $("inlinePinInput").focus();
+          renderChat();
+          if (!rankedCauses.length) {
+            const mt = matchConcernTree(activeCase.concern) || "crank_nostart";
+            rankedCauses = TREES[mt].suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
+            renderRankedCauses();
+            renderVideosAndLocations(mt);
+          }
+          return false;
+        }
+        useAiMode = false;
+        $("diagModeTag").textContent = "LOCAL FALLBACK";
+        chatMessages.push({ role: "bot", text: `AI relay note (${err.message}). Using local diagnostic mode.` });
         renderChat();
+        initLocalChat(matchConcernTree(activeCase.concern));
         return false;
       }
     }
@@ -1106,25 +1165,20 @@ Instructions:
       localStepIdx = 0;
       if (!matchedTree) {
         rankedCauses = [
-          { cause: `${activeCase.concern} (See Web & NHTSA Findings on Right)`, confidence: 60, why: "Topic outside the 8 built-in starter trees—check NHTSA/Web cards or add a free Gemini key in ⚙️ for full AI chat on this system." }
+          { cause: `${activeCase.concern} (See Web & NHTSA Findings on Right)`, confidence: 60, why: "Check NHTSA & Web cards on the right." }
         ];
         chatMessages.push({
           role: "bot",
-          text: `I searched live NHTSA reports & web links for "${activeCase.concern}" on your ${activeCase.year} ${activeCase.make} ${activeCase.model}.\n\nNote: Without a Gemini AI key in ⚙️, I only have 8 pre-written built-in trees (Crank/No-Start, No-Crank, CAN Bus, Draw, Misfire, Fuel Trim, Overheat, HV). Look at the NHTSA & Web cards, or type what system/DTC you're chasing and I'll point you to the closest tree.`
+          text: `Loaded live NHTSA reports & web links for "${activeCase.concern}". Check the NHTSA & Web cards or unlock Shop PIN for full AI chat.`
         });
         renderChat("", "");
         renderRankedCauses();
         renderVideosAndLocations("crank_nostart");
         return;
       }
-
       const tree = TREES[matchedTree];
       rankedCauses = tree.suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
-      const firstQ = tree.steps[0].q;
-      chatMessages.push({
-        role: "bot",
-        text: `Loaded ${tree.label} tree (plus live NHTSA & web findings on the right).\n\n${firstQ}`
-      });
+      chatMessages.push({ role: "bot", text: `Loaded ${tree.label} tree.\n\n${tree.steps[0].q}` });
       renderChat("Yes / Passed", "No / Failed");
       renderRankedCauses();
       renderVideosAndLocations(matchedTree);
@@ -1134,38 +1188,23 @@ Instructions:
       chatMessages.push({ role: "tech", text });
       const t = text.toLowerCase();
       const tree = TREES[activeTreeKey];
-
       let reply = "";
       if (/(where|location|located|diagram|pinout|wire)/.test(t)) {
-        reply = `Check the "Exploded Views & Part Locations" and "Concern Wiring Diagram" cards on the right—I've loaded the ${tree.label} schematic and 1-tap OEM diagram/location links for your ${activeCase.year} ${activeCase.make} ${activeCase.model}. What reading did you get there?`;
+        reply = `Check the "Exploded Views & Part Locations" and "Concern Wiring Diagram" cards on the right for ${activeCase.year} ${activeCase.make} ${activeCase.model}.`;
       } else if (/(0\s*psi|no\s*fuel|no\s*pressure|low\s*pressure)/.test(t)) {
-        rankedCauses.forEach(c => { if (c.id === "fuel") c.confidence = 88; else c.confidence = 12; });
-        reply = `0 / low fuel pressure confirms a fuel delivery fault. Check B+ and ground at the fuel pump / FPDM while cranking (expected 12V for 2s KOEO & cranking), and check the fuel pump relay/fuse. Did power reach the pump?`;
+        rankedCauses.forEach(c => { c.confidence = c.id === "fuel" ? 88 : 12; });
+        reply = `0 / low fuel pressure confirms a fuel delivery fault. Check B+ and ground at the fuel pump / FPDM while cranking.`;
       } else if (/(0\s*rpm|no\s*rpm|no\s*ckp)/.test(t)) {
-        rankedCauses.forEach(c => { if (c.id === "ckp") c.confidence = 88; else c.confidence = 12; });
-        reply = `Zero cranking RPM points right to CKP/CMP sync or anti-theft. Check CKP 5V/12V supply, sensor ground, and scope the CKP signal wire while cranking. Is the signal toggling?`;
-      } else if (/(no\s*spark|no\s*ignition)/.test(t)) {
-        rankedCauses.forEach(c => { if (c.id === "ign") c.confidence = 88; else c.confidence = 12; });
-        reply = `No spark: verify coil B+ (>10.5V while cranking), coil ground (<0.1V drop), and ECM IGT trigger pulse on a scope/test light. Are the coils getting 12V?`;
-      } else if (/(not\s*solved|else|stuck|different)/.test(t)) {
-        reply = `If the standard ${tree.label} checks didn't find it, check the NHTSA Common Field Complaints & Web Findings on the right for vehicle-specific known failures (like FPDMs, TIPMs, or chafed harnesses), OR paste a free Gemini key in ⚙️ AI/Web Keys so I can reason through any custom reading organically.`;
+        rankedCauses.forEach(c => { c.confidence = c.id === "ckp" ? 88 : 12; });
+        reply = `Zero cranking RPM points to CKP/CMP sync or anti-theft. Check CKP 5V/12V power, ground, and scope the signal wire.`;
       } else if (tree && localStepIdx < tree.steps.length) {
         const step = tree.steps[localStepIdx];
-        const isYes = /^(yes|pass|passed|good|ok|true|yep)/i.test(t);
-        const isNo = /^(no|fail|failed|bad|zero|none|nope)/i.test(t);
-        if (isYes) {
-          reply = step.yes;
-          localStepIdx++;
-        } else if (isNo) {
-          reply = step.no;
-          localStepIdx++;
-        } else {
-          reply = `Got it ("${text}"). ${tree.steps[localStepIdx].q} (Tip: add a free Gemini key in ⚙️ AI/Web Keys if you want full conversational AI replies to any reading!)`;
-        }
+        if (/^(yes|pass|passed|good|ok)/i.test(t)) { reply = step.yes; localStepIdx++; }
+        else if (/^(no|fail|failed|bad|zero|none)/i.test(t)) { reply = step.no; localStepIdx++; }
+        else reply = `Logged ("${text}"). ${step.q}`;
       } else {
-        reply = `Logged: "${text}". Check the ranked suspects, YouTube links, and Exploded View cards—or add a related concern above to pivot to another system.`;
+        reply = `Logged: "${text}". Check ranked suspects, YouTube links, and Exploded Views.`;
       }
-
       rankedCauses.sort((a, b) => b.confidence - a.confidence);
       chatMessages.push({ role: "bot", text: reply });
       renderChat("Yes / Passed", "No / Failed");
@@ -1200,10 +1239,8 @@ Instructions:
       const msg = inp.value.trim();
       if (!msg) return;
       inp.value = "";
-
-      const keys = loadKeys();
-      if (useAiMode && keys.gemini) {
-        await runGeminiTurn(keys.gemini, msg, false);
+      if (useAiMode || !$("pinUnlockBox").classList.contains("hidden") || loadPin()) {
+        await runWorkerAiTurn(msg);
       } else {
         handleLocalReply(msg);
       }
@@ -1372,9 +1409,8 @@ Instructions:
     ];
     $("scopeBody").innerHTML = SCOPE_ROWS.map(r => `<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
 
-    const savedK = loadKeys();
-    $("keyTavily").value = savedK.tavily || "";
-    $("keyGemini").value = savedK.gemini || "";
+    $("shopPinSetting").value = loadPin();
+    $("keyTavily").value = loadKeys().tavily || "";
     populateFuseRatings();
     calcFuseDraw(); calcVE(); calcTrim(); calcCAN(); calcVDrop();
   </script>
