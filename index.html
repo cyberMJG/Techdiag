@@ -201,6 +201,28 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; display: block; overflow-x: auto; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
     th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+
+    .fine-print {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      opacity: 0.72;
+      margin-top: 14px;
+      letter-spacing: 0.03em;
+    }
+    .theme-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0b0f15;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 12px;
+      font-size: 0.8rem;
+    }
   </style>
 </head>
 <body>
@@ -355,6 +377,16 @@
           <span class="pill" onclick="fillSample('2017','Jeep','Grand Cherokee','3.6L V6','battery dead overnight parasitic draw')">Parasitic Draw</span>
           <span class="pill" onclick="fillSample('2019','Honda','CR-V','1.5L Turbo','no comm U0100 warning lights')">CAN No-Comm</span>
         </div>
+
+        <div class="theme-bar">
+          <span class="muted">&#127925; Industrial Bay Intro Theme</span>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button id="btnThemeToggle" class="sm info" onclick="toggleThemeMusic()">&#9654; Play Intro Synth</button>
+            <a class="pill yt" style="margin:0;" href="https://www.youtube.com/results?search_query=Brad+Fiedel+Terminator+Theme+Official" target="_blank">&#9654; Brad Fiedel on YouTube</a>
+          </div>
+        </div>
+
+        <div class="fine-print">Designed by Big Daddy Matty.</div>
       </div>
     </section>
 
@@ -380,59 +412,75 @@
 
       <div class="grid-2">
         <div>
-          <div class="card">
-            <h2>
-              Diagnostic Conversation
+          <details id="secChat" class="card collapsible" open>
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Diagnostic Conversation</span>
               <span id="diagModeTag" class="tag">CONNECTING AI...</span>
-            </h2>
+            </summary>
+            <div class="collapse-body">
+              <div id="pinUnlockBox" class="alert warn hidden">
+                <strong>Enter Shop PIN to Unlock Organic AI Chat</strong>
+                <div class="muted" style="margin:4px 0 8px;">Your PIN saves on this phone/tablet so you only enter it once.</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <input id="inlinePinInput" type="password" inputmode="numeric" style="flex:1; min-width:140px;" placeholder="Shop PIN..." onkeydown="if(event.key==='Enter') unlockWithPin();" />
+                  <button class="primary sm" onclick="unlockWithPin()">Unlock AI</button>
+                </div>
+              </div>
 
-            <div id="pinUnlockBox" class="alert warn hidden">
-              <strong>Enter Shop PIN to Unlock Organic AI Chat</strong>
-              <div class="muted" style="margin:4px 0 8px;">Your PIN saves on this phone/tablet so you only enter it once.</div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <input id="inlinePinInput" type="password" inputmode="numeric" style="flex:1; min-width:140px;" placeholder="Shop PIN..." onkeydown="if(event.key==='Enter') unlockWithPin();" />
-                <button class="primary sm" onclick="unlockWithPin()">Unlock AI</button>
+              <div id="chatThread" class="chat-thread"></div>
+              <div id="quickButtons" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
+
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <input id="chatInput" style="flex:1; min-width:200px;" placeholder="Type what you found, a voltage/psi reading, or ask a question..." onkeydown="if(event.key==='Enter') sendChat();" />
+                <button class="primary sm" onclick="sendChat()">Send</button>
+              </div>
+              <div style="margin-top:6px;">
+                <span class="pill" onclick="quickAsk('Where should I probe first?')">Where to probe?</span>
+                <span class="pill" onclick="quickAsk('It is intermittent right now')">Intermittent</span>
+                <span class="pill" onclick="quickAsk('Problem still not solved, what else could it be?')">Not solved yet</span>
               </div>
             </div>
+          </details>
 
-            <div id="chatThread" class="chat-thread"></div>
-            <div id="quickButtons" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
-
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <input id="chatInput" style="flex:1; min-width:200px;" placeholder="Type what you found, a voltage/psi reading, or ask a question..." onkeydown="if(event.key==='Enter') sendChat();" />
-              <button class="primary sm" onclick="sendChat()">Send</button>
+          <details id="secRanked" class="card collapsible" open>
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Ranked Possibilities</span>
+              <span class="tag">LIVE NARROWING</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="rankedCausesBox" class="muted"></div>
             </div>
-            <div style="margin-top:6px;">
-              <span class="pill" onclick="quickAsk('Where should I probe first?')">Where to probe?</span>
-              <span class="pill" onclick="quickAsk('It is intermittent right now')">Intermittent</span>
-              <span class="pill" onclick="quickAsk('Problem still not solved, what else could it be?')">Not solved yet</span>
+          </details>
+
+          <details id="secYoutube" class="card collapsible" open>
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Related Repair Videos</span>
+              <span class="tag" style="color:#fca5a5; border-color:rgba(239,68,68,0.45);">YOUTUBE</span>
+            </summary>
+            <div class="collapse-body">
+              <div id="youtubeBox" class="muted">Loading related repair videos...</div>
             </div>
-          </div>
+          </details>
 
-          <div class="card">
-            <h3>Ranked Possibilities <span class="tag">LIVE NARROWING</span></h3>
-            <div id="rankedCausesBox" class="muted"></div>
-          </div>
-
-          <div class="card">
-            <h2>Related Repair Videos <span class="tag" style="color:#fca5a5; border-color:rgba(239,68,68,0.45);">YOUTUBE</span></h2>
-            <div id="youtubeBox" class="muted">Loading related repair videos...</div>
-          </div>
-
-          <div class="card">
-            <h3>Save Verified Fix &amp; 3-C Story</h3>
-            <div class="field"><label>Verified Root Cause</label><input id="roCause" placeholder="e.g. Corroded FPDM ground G401" oninput="buildStory()" /></div>
-            <div class="field"><label>Repair &amp; Proof</label><input id="roCorrection" placeholder="e.g. Cleaned ground, 0.04V drop & 58 psi" oninput="buildStory()" /></div>
-            <textarea id="roStory" rows="6" class="mono" style="font-size:0.8rem; margin-bottom:8px;"></textarea>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="good sm" onclick="copyStory()">Copy 3-C Story</button>
-              <button class="info sm" onclick="saveFixToPhone()">Save Fix to Phone</button>
+          <details id="secStory" class="card collapsible" open>
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Save Verified Fix &amp; 3-C Story</span>
+              <span class="tag">RO STORY</span>
+            </summary>
+            <div class="collapse-body">
+              <div class="field"><label>Verified Root Cause</label><input id="roCause" placeholder="e.g. Corroded FPDM ground G401" oninput="buildStory()" /></div>
+              <div class="field"><label>Repair &amp; Proof</label><input id="roCorrection" placeholder="e.g. Cleaned ground, 0.04V drop & 58 psi" oninput="buildStory()" /></div>
+              <textarea id="roStory" rows="6" class="mono" style="font-size:0.8rem; margin-bottom:8px;"></textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="good sm" onclick="copyStory()">Copy 3-C Story</button>
+                <button class="info sm" onclick="saveFixToPhone()">Save Fix to Phone</button>
+              </div>
             </div>
-          </div>
+          </details>
         </div>
 
         <div>
-          <details id="secVin" class="card collapsible">
+          <details id="secVin" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Verify VIN (Exact Model &amp; Engine)</span>
               <span id="tagVin" class="tag">OPTIONAL</span>
@@ -447,7 +495,7 @@
             </div>
           </details>
 
-          <details id="secExploded" class="card collapsible">
+          <details id="secExploded" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Exploded Views &amp; Part Locations</span>
               <span id="tagExploded" class="tag">LOCATOR + OEM</span>
@@ -458,7 +506,7 @@
             </div>
           </details>
 
-          <details id="secWiring" class="card collapsible">
+          <details id="secWiring" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Concern Wiring Diagram &amp; Test Points</span>
               <span id="tagWiring" class="tag">SCHEMATIC</span>
@@ -470,7 +518,7 @@
             </div>
           </details>
 
-          <details id="secWeb" class="card collapsible">
+          <details id="secWeb" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Web Findings &amp; TSB Search</span>
               <span id="tagWeb" class="tag">LIVE WEB</span>
@@ -483,7 +531,7 @@
             </div>
           </details>
 
-          <details id="secComplaints" class="card collapsible">
+          <details id="secComplaints" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Common Field Complaints</span>
               <span id="nhtsaCountTag" class="tag">NHTSA</span>
@@ -497,7 +545,7 @@
             </div>
           </details>
 
-          <details id="secRecalls" class="card collapsible">
+          <details id="secRecalls" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Open Recalls</span>
               <span id="recallsCountTag" class="tag">0 RECALLS</span>
@@ -510,7 +558,7 @@
             </div>
           </details>
 
-          <details id="secSavedFixes" class="card collapsible">
+          <details id="secSavedFixes" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Your Saved Fixes</span>
               <span id="savedFixCountTag" class="tag">0 SAVED</span>
@@ -546,6 +594,121 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiMsg = null;
 
+    // ====== DARK INDUSTRIAL BAY SYNTH THEME (WEB AUDIO API) ======
+    let audioCtx = null;
+    let themePlaying = false;
+    let themeTimer = null;
+    let themeMutedByUser = false;
+    let stepTick = 0;
+
+    function playMetallicHit(ctx, time, accent = false) {
+      const len = ctx.sampleRate * 0.14;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * (accent ? 0.045 : 0.025)));
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(accent ? 520 : 1200, time);
+      bp.Q.value = accent ? 3.5 : 2.0;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(accent ? 0.22 : 0.1, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+      src.start(time);
+
+      if (accent) {
+        const thud = ctx.createOscillator();
+        const tg = ctx.createGain();
+        thud.type = "triangle";
+        thud.frequency.setValueAtTime(115, time);
+        thud.frequency.exponentialRampToValueAtTime(38, time + 0.15);
+        tg.gain.setValueAtTime(0.24, time);
+        tg.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+        thud.connect(tg); tg.connect(ctx.destination);
+        thud.start(time); thud.stop(time + 0.16);
+      }
+    }
+
+    function playSynthPad(ctx, time, freq, dur = 0.9) {
+      [-0.004, 0.004].forEach(det => {
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(freq * (1 + det), time);
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(520, time);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, time);
+        g.gain.linearRampToValueAtTime(0.055, time + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(lp); lp.connect(g); g.connect(ctx.destination);
+        osc.start(time); osc.stop(time + dur + 0.05);
+      });
+    }
+
+    function startThemeMusic() {
+      if (themePlaying) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      themePlaying = true;
+      $("btnThemeToggle").innerHTML = "&#9724; Mute Intro Synth";
+
+      // Industrial rhythm + dark minor synth pulse (D minor atmospheric progression)
+      const bassNotes = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
+      const leadNotes = [293.66, 329.63, 349.23, 329.63, 293.66, 261.63, 220.00, 293.66];
+      const pattern = [1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1]; // 13-step driving pulse
+
+      themeTimer = setInterval(() => {
+        if (!themePlaying || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const p = pattern[stepTick % pattern.length];
+        if (p === 1) {
+          const isAccent = (stepTick % pattern.length === 0) || (stepTick % pattern.length === 5);
+          playMetallicHit(audioCtx, now, isAccent);
+        }
+        if (stepTick % 13 === 0) {
+          const bFreq = bassNotes[Math.floor(stepTick / 13) % bassNotes.length];
+          playSynthPad(audioCtx, now, bFreq, 1.8);
+        }
+        if (stepTick % 6 === 0) {
+          const lFreq = leadNotes[Math.floor(stepTick / 6) % leadNotes.length];
+          playSynthPad(audioCtx, now, lFreq, 0.95);
+        }
+        stepTick++;
+      }, 165);
+    }
+
+    function stopThemeMusic() {
+      themePlaying = false;
+      if (themeTimer) { clearInterval(themeTimer); themeTimer = null; }
+      if ($("btnThemeToggle")) $("btnThemeToggle").innerHTML = "&#9654; Play Intro Synth";
+    }
+
+    function toggleThemeMusic() {
+      if (themePlaying) {
+        themeMutedByUser = true;
+        stopThemeMusic();
+      } else {
+        themeMutedByUser = false;
+        startThemeMusic();
+      }
+    }
+
+    // Auto-start gently on first user tap anywhere on the first menu (Chrome requirement)
+    $("intakeView").addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.id === "btnThemeToggle") return;
+      if (!themeMutedByUser && !themePlaying && !$("intakeView").classList.contains("hidden")) {
+        startThemeMusic();
+      }
+    });
+
     function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
     function savePinVal(p) { localStorage.setItem(PIN_STORE, p.trim()); $("shopPinSetting").value = p.trim(); }
     function loadKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); } catch { return {}; } }
@@ -568,10 +731,13 @@
       updateMakeLogo(mk);
     }
     function resetToIntake() {
-      $("diagView").classList.add("hidden"); $("btnNewConcern").classList.add("hidden"); $("intakeView").classList.remove("hidden");
+      $("diagView").classList.add("hidden");
+      $("btnNewConcern").classList.add("hidden");
+      $("intakeView").classList.remove("hidden");
+      if (!themeMutedByUser) startThemeMusic();
     }
     function collapseAllPanels() {
-      document.querySelectorAll("details.collapsible").forEach(d => d.removeAttribute("open"));
+      document.querySelectorAll("details.start-collapsed").forEach(d => d.removeAttribute("open"));
     }
     function extractKeywords(concern) {
       const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
@@ -1119,6 +1285,7 @@
             concern = $("inConcern").value.trim();
 
       if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
+      stopThemeMusic();
       updateMakeLogo(make);
 
       activeCase = { year, make, model, engine, concern, vin: activeCase.vin || "" };
