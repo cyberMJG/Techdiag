@@ -223,6 +223,13 @@
       margin-top: 12px;
       font-size: 0.8rem;
     }
+    .photo-preview {
+      max-height: 110px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -243,9 +250,9 @@
 
   <div class="container">
     <section id="settingsView" class="card hidden">
-      <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY CONNECTED</span></h2>
+      <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY v2</span></h2>
       <p class="muted" style="margin-top:0;">
-        Connected to your private Cloudflare AI relay (<code>techdiag-ai.mattchugee.workers.dev</code>). Enter your Shop PIN once per device to unlock Organic AI across all tabs.
+        Connected to your Cloudflare AI relay (<code>techdiag-ai.mattchugee.workers.dev</code>). Enter your Shop PIN once per device to unlock AI chat, photo scanning, and torque/fluid lookups.
       </p>
       <div class="grid-2">
         <div class="field">
@@ -342,8 +349,8 @@
 
     <section id="intakeView" class="intake-wrap">
       <div class="card">
-        <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA + AI</span></h2>
-        <p class="muted" style="margin-top:0;">Enter vehicle info and concern. Choose Make to load the emblem watermark, search web &amp; NHTSA, and start a guided diagnostic conversation.</p>
+        <h2>Start Diagnosis <span class="tag">FAST + DEEP + PHOTO AI</span></h2>
+        <p class="muted" style="margin-top:0;">Enter vehicle info &amp; concern—or snap/upload a photo of a scan tool screen, DTCs, or warning lights.</p>
 
         <div class="grid-4">
           <div class="field"><label>Year</label><input id="inYear" type="number" placeholder="2019" /></div>
@@ -365,11 +372,19 @@
         </div>
 
         <div class="field">
-          <label>Customer Concern (and any DTCs)</label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
+            <label style="margin:0;">Customer Concern (and any DTCs)</label>
+            <button type="button" class="sm info" onclick="$('intakePhotoInput').click()">&#128247; Snap / Upload DTC or Fault Photo</button>
+            <input id="intakePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanFaultPhoto(event)" />
+          </div>
           <textarea id="inConcern" rows="3" placeholder="e.g. engine crank but no start"></textarea>
+          <div id="intakePhotoStatus" class="muted" style="margin-top:4px;"></div>
         </div>
 
-        <button class="primary" style="width:100%; padding:12px;" onclick="startInvestigation()">Search Web &amp; Start Diagnosis</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary" style="flex:1; min-width:160px; padding:12px;" onclick="startInvestigation(false, 'fast')">&#9889; Fast Lookup</button>
+          <button class="info" style="flex:1; min-width:160px; padding:12px;" onclick="startInvestigation(false, 'deep')">&#128300; Deep Dive (Web + Full Tabs)</button>
+        </div>
 
         <div style="margin-top:12px;">
           <div class="muted" style="margin-bottom:4px;">Tap an example:</div>
@@ -403,7 +418,10 @@
             <div id="activeConcernBanner" class="muted"></div>
             <div id="modelFixHints" class="muted" style="margin-top:4px;"></div>
           </div>
-          <button class="sm info" onclick="toggleSection('addConcernBar')">+ Add Related Concern</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnUpgradeDeep" class="sm info hidden" onclick="upgradeToDeepDive()">&#128300; Run Deep Dive</button>
+            <button class="sm info" onclick="toggleSection('addConcernBar')">+ Add Concern</button>
+          </div>
         </div>
 
         <div id="addConcernBar" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
@@ -487,16 +505,53 @@
         <div>
           <details id="secVin" class="card collapsible start-collapsed">
             <summary class="collapse-head">
-              <span class="collapse-title"><span class="chev">&#9654;</span> Verify VIN (Exact Model &amp; Engine)</span>
+              <span class="collapse-title"><span class="chev">&#9654;</span> Verify VIN (Text or Photo)</span>
               <span id="tagVin" class="tag">OPTIONAL</span>
             </summary>
             <div class="collapse-body">
-              <p class="muted" style="margin-top:0;">Enter the 17-character VIN to decode exact displacement, engine family, trim, fuel architecture, and drive type from NHTSA.</p>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <input id="verifyVinInput" maxlength="17" style="flex:1; min-width:190px; text-transform:uppercase;" placeholder="17-Character VIN..." />
-                <button class="primary sm" onclick="decodeAndVerifyVin()">Decode VIN</button>
+              <p class="muted" style="margin-top:0;">Type the 17-character VIN or snap a photo of the door-jamb / windshield VIN to decode exact engine, trim, and drive type.</p>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                <input id="verifyVinInput" maxlength="17" style="flex:1; min-width:170px; text-transform:uppercase;" placeholder="17-Character VIN..." />
+                <button class="primary sm" onclick="decodeAndVerifyVin()">Decode</button>
+                <button class="info sm" onclick="$('vinPhotoInput').click()">&#128247; Photo VIN</button>
+                <input id="vinPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="scanVinPhoto(event)" />
               </div>
               <div id="vinDecodeResult" class="muted">No VIN decoded yet for this RO.</div>
+            </div>
+          </details>
+
+          <details id="secSpecs" class="card collapsible start-collapsed">
+            <summary class="collapse-head">
+              <span class="collapse-title"><span class="chev">&#9654;</span> Torque Specs &amp; Fluid Capacities</span>
+              <span id="tagSpecs" class="tag">SPECS + AI</span>
+            </summary>
+            <div class="collapse-body">
+              <p class="muted" style="margin-top:0;">Tap a category or type a part to pull vehicle-specific torque specs &amp; fluid capacities (always verify critical internal engine torques with OEM service info).</p>
+              <div style="margin-bottom:8px;">
+                <span class="pill" onclick="lookupSpecsAI('Engine Oil, Filter &amp; Drain Plug Torque')">Engine Oil &amp; Drain</span>
+                <span class="pill" onclick="lookupSpecsAI('Coolant Type, Capacity &amp; Thermostat Torque')">Coolant</span>
+                <span class="pill" onclick="lookupSpecsAI('Transmission, Differential &amp; Transfer Case Fluids')">Trans / Diff</span>
+                <span class="pill" onclick="lookupSpecsAI('Wheel Lug Nut, Caliper &amp; Axle Nut Torque')">Brakes &amp; Lugs</span>
+                <span class="pill" onclick="lookupSpecsAI('Spark Plug, Ignition Coil &amp; Valve Cover Torque')">Plugs / Top End</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <input id="specTopicInput" style="flex:1; min-width:170px;" placeholder="e.g. intake manifold, water pump, crank pulley..." />
+                <button class="primary sm" onclick="lookupSpecsAI($('specTopicInput').value)">&#10024; Get Specs</button>
+              </div>
+              <div id="specsAiResult" class="muted" style="margin-bottom:10px;"></div>
+              <details class="report-more">
+                <summary>Quick General Shop Torque Reference (Lug / Plugs / Drain)</summary>
+                <table style="margin-top:6px;">
+                  <thead><tr><th>Fastener / Item</th><th>Typical Range</th><th>Tech Note</th></tr></thead>
+                  <tbody>
+                    <tr><td>M12x1.5 Lug Nuts</td><td class="mono">76–100 lb-ft</td><td>Star pattern; dry threads</td></tr>
+                    <tr><td>M14x1.5 / 1/2&quot; Lugs</td><td class="mono">100–150 lb-ft</td><td>HD trucks up to 165 lb-ft</td></tr>
+                    <tr><td>Aluminum Oil Drain Plug</td><td class="mono">18–25 lb-ft</td><td>Replace crush washer</td></tr>
+                    <tr><td>Spark Plugs (Alum Head)</td><td class="mono">11–18 lb-ft</td><td>Check dry vs coated threads</td></tr>
+                    <tr><td>COP / Sensor M6 Bolt</td><td class="mono">71–89 lb-in</td><td>Inch-pounds (~6–7 lb-ft)!</td></tr>
+                  </tbody>
+                </table>
+              </details>
             </div>
           </details>
 
@@ -530,7 +585,7 @@
             </summary>
             <div class="collapse-body">
               <div id="aiWebInsight" class="ai-insight hidden"></div>
-              <div id="webResultsBox" class="muted">Searching web...</div>
+              <div id="webResultsBox" class="muted">Run Deep Dive or click below to search live web.</div>
               <button class="sm info" style="margin-top:8px;" onclick="aiDeepDiveTab('web')">&#10024; Ask AI to Analyze Web Findings</button>
               <div id="aiWebDeepDive" style="margin-top:8px;"></div>
             </div>
@@ -588,6 +643,7 @@
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
 
     let activeCase = { year: "", make: "", model: "", engine: "", concern: "", vin: "" };
+    let activeSpeedMode = "fast";
     let chatMessages = [];
     let liveWebContext = [];
     let liveNhtsaContext = [];
@@ -599,15 +655,11 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiMsg = null;
 
-    // ====== INTRO AUDIO (GITHUB intro.mp3 OR PHONE FILE IN INDEXEDDB) ======
     let introAvailable = false;
     let introMuted = false;
     const bgAudio = $("bgMusic");
 
-    function setAudioStatus(msg) {
-      if ($("audioStatus")) $("audioStatus").textContent = msg;
-    }
-
+    function setAudioStatus(msg) { if ($("audioStatus")) $("audioStatus").textContent = msg; }
     function openAudioDb() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open("techdiag_audio_db_v1", 1);
@@ -616,17 +668,17 @@
         req.onerror = () => reject(req.error);
       });
     }
-
     async function saveLocalAudio(file) {
+      const buf = await file.arrayBuffer();
+      const blob = new Blob([buf], { type: file.type || "audio/mpeg" });
       const db = await openAudioDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction("tracks", "readwrite");
-        tx.objectStore("tracks").put(file, "intro");
-        tx.oncomplete = () => resolve();
+        tx.objectStore("tracks").put(blob, "intro");
+        tx.oncomplete = () => resolve(blob);
         tx.onerror = () => reject(tx.error);
       });
     }
-
     async function loadLocalAudio() {
       const db = await openAudioDb();
       return new Promise((resolve, reject) => {
@@ -636,18 +688,17 @@
         req.onerror = () => reject(req.error);
       });
     }
-
     async function handleLocalSongPick(evt) {
       const file = evt.target.files?.[0];
       if (!file) return;
-      try { await saveLocalAudio(file); } catch {}
+      const objUrl = URL.createObjectURL(file);
       introAvailable = true;
       introMuted = false;
-      bgAudio.src = URL.createObjectURL(file);
+      bgAudio.src = objUrl;
       setAudioStatus(`Loaded: ${file.name}`);
       tryPlayIntroAudio();
+      try { await saveLocalAudio(file); } catch {}
     }
-
     async function initIntroAudio() {
       try {
         const res = await fetch("intro.mp3", { method: "HEAD", cache: "no-store" });
@@ -655,74 +706,55 @@
           introAvailable = true;
           bgAudio.src = "intro.mp3";
           setAudioStatus("intro.mp3 found — tap anywhere or Play");
-          if (!introMuted && !$("intakeView").classList.contains("hidden")) {
-            tryPlayIntroAudio();
-          }
+          if (!introMuted && !$("intakeView").classList.contains("hidden")) tryPlayIntroAudio();
           return;
         }
       } catch {}
-
       try {
         const blob = await loadLocalAudio();
         if (blob) {
           introAvailable = true;
           bgAudio.src = URL.createObjectURL(blob);
-          setAudioStatus(`Phone track ready — tap anywhere or Play`);
-          if (!introMuted && !$("intakeView").classList.contains("hidden")) {
-            tryPlayIntroAudio();
-          }
+          setAudioStatus("Saved phone song ready — tap anywhere or Play");
+          if (!introMuted && !$("intakeView").classList.contains("hidden")) tryPlayIntroAudio();
           return;
         }
       } catch {}
-
       introAvailable = false;
       setAudioStatus("No intro.mp3 on GitHub yet — upload intro.mp3 or Pick File");
     }
-
     function tryPlayIntroAudio() {
       if (!introAvailable || introMuted) return;
       bgAudio.volume = 0.6;
       const p = bgAudio.play();
       if (p && p.then) {
-        p.then(() => {
-          $("btnAudioToggle").innerHTML = "&#9724; Mute";
-          setAudioStatus("Playing intro audio");
-        }).catch(() => {
-          $("btnAudioToggle").innerHTML = "&#9654; Play";
-          setAudioStatus("Ready — tap anywhere on screen to start");
-        });
+        p.then(() => { $("btnAudioToggle").innerHTML = "&#9724; Mute"; setAudioStatus("Playing intro audio"); })
+         .catch(() => { $("btnAudioToggle").innerHTML = "&#9654; Play"; setAudioStatus("Tap anywhere or Play to start"); });
       }
     }
-
     function stopIntroAudio() {
       if (!bgAudio.paused) bgAudio.pause();
       if ($("btnAudioToggle")) $("btnAudioToggle").innerHTML = "&#9654; Play";
     }
-
     function toggleIntroAudio() {
-      if (!introAvailable) {
-        alert("No intro.mp3 found in GitHub yet. Tap 'Pick File' to choose a song from your phone, or upload exact lowercase intro.mp3 to GitHub.");
-        return;
-      }
-      if (!bgAudio.paused) {
-        introMuted = true;
-        stopIntroAudio();
-        setAudioStatus("Muted");
-      } else {
-        introMuted = false;
-        tryPlayIntroAudio();
-      }
+      if (!introAvailable) return alert("No intro.mp3 found in GitHub yet. Tap 'Pick File' to choose a song from your phone, or upload exact lowercase intro.mp3 to GitHub.");
+      if (!bgAudio.paused) { introMuted = true; stopIntroAudio(); setAudioStatus("Muted"); }
+      else { introMuted = false; tryPlayIntroAudio(); }
     }
-
     document.addEventListener("pointerdown", (e) => {
       if (e.target && e.target.closest && e.target.closest("#themeBar")) return;
-      if (introAvailable && !introMuted && bgAudio.paused && !$("intakeView").classList.contains("hidden")) {
-        tryPlayIntroAudio();
-      }
+      if (introAvailable && !introMuted && bgAudio.paused && !$("intakeView").classList.contains("hidden")) tryPlayIntroAudio();
     });
 
     function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
     function savePinVal(p) { localStorage.setItem(PIN_STORE, p.trim()); $("shopPinSetting").value = p.trim(); }
+    function ensurePinForIntake() {
+      if (loadPin()) return true;
+      const p = prompt("Enter your Shop PIN once to use AI Photo Scan:");
+      if (!p || !p.trim()) return false;
+      savePinVal(p);
+      return true;
+    }
     function loadKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); } catch { return {}; } }
     function saveSettings() {
       savePinVal($("shopPinSetting").value);
@@ -756,6 +788,85 @@
       return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
     }
 
+    function compressImageToBase64(file, maxW = 1280) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+          resolve({ base64: dataUrl.split(",")[1], mimeType: "image/jpeg", dataUrl });
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
+        img.src = url;
+      });
+    }
+
+    async function scanFaultPhoto(evt) {
+      const file = evt.target.files?.[0];
+      evt.target.value = "";
+      if (!file) return;
+      if (!ensurePinForIntake()) return;
+
+      const status = $("intakePhotoStatus");
+      status.innerHTML = `<span style="color:var(--cyan);">Compressing &amp; reading DTCs / faults from photo...</span>`;
+      try {
+        const { base64, mimeType, dataUrl } = await compressImageToBase64(file);
+        const prompt = `You are an Automotive Diagnostic Technician reading a photo of a scan tool screen, dashboard warning lights, freeze-frame, or vehicle fault.
+Extract ALL DTC codes (e.g. P0171, U0100, C0035), descriptions, warning lights, and any visible vehicle info (Year, Make, Model, Engine).
+Return STRICT JSON ONLY:
+{
+  "dtcs": ["P0171"],
+  "concernSummary": "Clean summary of codes + faults visible for diagnostic search",
+  "year": "",
+  "make": "",
+  "model": "",
+  "engine": ""
+}`;
+        const res = await callWorkerAi(prompt, "fast", base64, mimeType);
+        const codes = (res.dtcs || []).join(" ");
+        const combined = [codes, res.concernSummary].filter(Boolean).join(" — ");
+        if (combined) {
+          const prev = $("inConcern").value.trim();
+          $("inConcern").value = prev ? `${prev} | ${combined}` : combined;
+        }
+        if (!$("inYear").value && res.year) $("inYear").value = res.year;
+        if (!$("inMake").value && res.make) { $("inMake").value = res.make; updateMakeLogo(res.make); }
+        if (!$("inModel").value && res.model) $("inModel").value = res.model;
+        if (!$("inEngine").value && res.engine) $("inEngine").value = res.engine;
+
+        status.innerHTML = `<span style="color:var(--green);">Detected: ${esc(combined || "Check concern box above")}</span><img class="photo-preview" src="${dataUrl}" alt="Fault scan" />`;
+      } catch (e) {
+        status.innerHTML = `<span style="color:var(--red);">Photo scan failed: ${esc(e.message)}</span>`;
+      }
+    }
+
+    async function scanVinPhoto(evt) {
+      const file = evt.target.files?.[0];
+      evt.target.value = "";
+      if (!file) return;
+      $("vinDecodeResult").innerHTML = `<div class="muted">Reading 17-character VIN from photo...</div>`;
+      try {
+        const { base64, mimeType } = await compressImageToBase64(file, 1400);
+        const prompt = `Read the exact 17-character Vehicle Identification Number (VIN) from this photo (door jamb sticker, windshield plate, or document).
+Rules: VINs are 17 alphanumeric characters and NEVER contain letters I, O, or Q (use 1 or 0 instead).
+Return STRICT JSON ONLY:
+{ "vin": "17CHARVINHERE", "notes": "short note" }`;
+        const res = await callWorkerAi(prompt, "fast", base64, mimeType);
+        const cleanVin = (res.vin || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!cleanVin) throw new Error("No VIN readable in photo");
+        $("verifyVinInput").value = cleanVin;
+        await decodeAndVerifyVin();
+      } catch (e) {
+        $("vinDecodeResult").innerHTML = `<div class="alert danger">VIN photo error: ${esc(e.message)}</div>`;
+      }
+    }
+
     function updateMakeLogo(makeRaw) {
       const box = $("makeWatermark");
       const m = (makeRaw || "").trim().toLowerCase();
@@ -764,110 +875,45 @@
       let svgBody = "";
 
       if (m.includes("ford")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="135" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <ellipse cx="150" cy="90" rx="124" ry="52" fill="none" stroke="${stroke}" stroke-width="2.5"/>
-          <text x="150" y="106" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="60" fill="${stroke}">Ford</text>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="135" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/><ellipse cx="150" cy="90" rx="124" ry="52" fill="none" stroke="${stroke}" stroke-width="2.5"/><text x="150" y="106" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="60" fill="${stroke}">Ford</text>`;
       } else if (m.includes("chev") || m.includes("chevy")) {
-        svgBody = `
-          <polygon points="20,72 98,72 108,45 192,45 202,72 280,72 268,108 202,108 192,135 108,135 98,108 32,108" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
-          <polygon points="34,79 104,79 114,53 186,53 196,79 266,79 258,101 196,101 186,127 114,127 104,101 42,101" fill="none" stroke="${stroke}" stroke-width="2.5"/>`;
+        svgBody = `<polygon points="20,72 98,72 108,45 192,45 202,72 280,72 268,108 202,108 192,135 108,135 98,108 32,108" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><polygon points="34,79 104,79 114,53 186,53 196,79 266,79 258,101 196,101 186,127 114,127 104,101 42,101" fill="none" stroke="${stroke}" stroke-width="2.5"/>`;
       } else if (m.includes("jeep")) {
-        svgBody = `
-          <circle cx="48" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="252" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <rect x="86" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="105" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="124" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="143" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="162" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="181" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <rect x="200" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>`;
+        svgBody = `<circle cx="48" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="252" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/><rect x="86" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="105" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="124" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="143" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="162" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="181" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/><rect x="200" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>`;
       } else if (m.includes("toyota")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="110" ry="68" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <ellipse cx="150" cy="90" rx="28" ry="65" fill="none" stroke="${stroke}" stroke-width="5"/>
-          <ellipse cx="150" cy="60" rx="74" ry="26" fill="none" stroke="${stroke}" stroke-width="5"/>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="110" ry="68" fill="none" stroke="${stroke}" stroke-width="6"/><ellipse cx="150" cy="90" rx="28" ry="65" fill="none" stroke="${stroke}" stroke-width="5"/><ellipse cx="150" cy="60" rx="74" ry="26" fill="none" stroke="${stroke}" stroke-width="5"/>`;
       } else if (m.includes("honda")) {
-        svgBody = `
-          <path d="M55,35 Q150,25 245,35 L230,135 Q150,152 70,135 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
-          <path d="M98,46 L114,46 L120,86 L180,86 L186,46 L202,46 L192,132 L176,132 L176,101 L124,101 L124,132 L108,132 Z" fill="none" stroke="${stroke}" stroke-width="4"/>`;
+        svgBody = `<path d="M55,35 Q150,25 245,35 L230,135 Q150,152 70,135 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><path d="M98,46 L114,46 L120,86 L180,86 L186,46 L202,46 L192,132 L176,132 L176,101 L124,101 L124,132 L108,132 Z" fill="none" stroke="${stroke}" stroke-width="4"/>`;
       } else if (m.includes("bmw")) {
-        svgBody = `
-          <circle cx="150" cy="90" r="76" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="150" cy="90" r="50" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <line x1="150" y1="40" x2="150" y2="140" stroke="${stroke}" stroke-width="4"/>
-          <line x1="100" y1="90" x2="200" y2="90" stroke="${stroke}" stroke-width="4"/>
-          <path d="M150,40 A50,50 0 0,0 100,90 L150,90 Z" fill="${stroke}" opacity="0.35"/>
-          <path d="M150,140 A50,50 0 0,0 200,90 L150,90 Z" fill="${stroke}" opacity="0.35"/>`;
+        svgBody = `<circle cx="150" cy="90" r="76" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="150" cy="90" r="50" fill="none" stroke="${stroke}" stroke-width="4"/><line x1="150" y1="40" x2="150" y2="140" stroke="${stroke}" stroke-width="4"/><line x1="100" y1="90" x2="200" y2="90" stroke="${stroke}" stroke-width="4"/><path d="M150,40 A50,50 0 0,0 100,90 L150,90 Z" fill="${stroke}" opacity="0.35"/><path d="M150,140 A50,50 0 0,0 200,90 L150,90 Z" fill="${stroke}" opacity="0.35"/>`;
       } else if (m.includes("mercedes")) {
-        svgBody = `
-          <circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="150" cy="90" r="64" fill="none" stroke="${stroke}" stroke-width="2"/>
-          <polygon points="150,22 160,82 212,126 150,100 88,126 140,82" fill="none" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>`;
+        svgBody = `<circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="150" cy="90" r="64" fill="none" stroke="${stroke}" stroke-width="2"/><polygon points="150,22 160,82 212,126 150,100 88,126 140,82" fill="none" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>`;
       } else if (m.includes("audi")) {
-        svgBody = `
-          <circle cx="72" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="124" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="176" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <circle cx="228" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>`;
+        svgBody = `<circle cx="72" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="124" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="176" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/><circle cx="228" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>`;
       } else if (m.includes("volkswagen") || m === "vw") {
-        svgBody = `
-          <circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <polyline points="105,34 150,102 195,34" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/>
-          <polyline points="92,66 130,144 150,104 170,144 208,66" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/>`;
+        svgBody = `<circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/><polyline points="105,34 150,102 195,34" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/><polyline points="92,66 130,144 150,104 170,144 208,66" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/>`;
       } else if (m.includes("subaru")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <polygon points="95,62 102,80 120,86 102,92 95,110 88,92 70,86 88,80" fill="${stroke}"/>
-          <polygon points="150,48 154,58 164,62 154,66 150,76 146,66 136,62 146,58" fill="${stroke}"/>
-          <polygon points="196,60 200,69 209,72 200,75 196,84 192,75 183,72 192,69" fill="${stroke}"/>
-          <polygon points="165,92 169,101 178,104 169,107 165,116 161,107 152,104 161,101" fill="${stroke}"/>
-          <polygon points="212,95 215,103 223,106 215,109 212,117 209,109 201,106 209,103" fill="${stroke}"/>
-          <polygon points="135,106 138,113 145,116 138,119 135,126 132,119 125,116 132,113" fill="${stroke}"/>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/><polygon points="95,62 102,80 120,86 102,92 95,110 88,92 70,86 88,80" fill="${stroke}"/><polygon points="150,48 154,58 164,62 154,66 150,76 146,66 136,62 146,58" fill="${stroke}"/><polygon points="196,60 200,69 209,72 200,75 196,84 192,75 183,72 192,69" fill="${stroke}"/><polygon points="165,92 169,101 178,104 169,107 165,116 161,107 152,104 161,101" fill="${stroke}"/><polygon points="212,95 215,103 223,106 215,109 212,117 209,109 201,106 209,103" fill="${stroke}"/><polygon points="135,106 138,113 145,116 138,119 135,126 132,119 125,116 132,113" fill="${stroke}"/>`;
       } else if (m.includes("nissan")) {
-        svgBody = `
-          <path d="M90,56 A68,68 0 1,1 210,56" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <path d="M210,124 A68,68 0 1,1 90,124" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <rect x="42" y="72" width="216" height="36" fill="none" stroke="${stroke}" stroke-width="4"/>
-          <text x="150" y="98" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="24" letter-spacing="6" fill="${stroke}">NISSAN</text>`;
+        svgBody = `<path d="M90,56 A68,68 0 1,1 210,56" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M210,124 A68,68 0 1,1 90,124" fill="none" stroke="${stroke}" stroke-width="6"/><rect x="42" y="72" width="216" height="36" fill="none" stroke="${stroke}" stroke-width="4"/><text x="150" y="98" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="24" letter-spacing="6" fill="${stroke}">NISSAN</text>`;
       } else if (m.includes("gmc")) {
-        svgBody = `
-          <rect x="35" y="52" width="230" height="76" rx="10" fill="none" stroke="${stroke}" stroke-width="5"/>
-          <text x="150" y="109" text-anchor="middle" font-family="Impact, sans-serif" font-weight="900" font-size="60" letter-spacing="8" fill="${stroke}">GMC</text>`;
+        svgBody = `<rect x="35" y="52" width="230" height="76" rx="10" fill="none" stroke="${stroke}" stroke-width="5"/><text x="150" y="109" text-anchor="middle" font-family="Impact, sans-serif" font-weight="900" font-size="60" letter-spacing="8" fill="${stroke}">GMC</text>`;
       } else if (m.includes("dodge")) {
-        svgBody = `
-          <text x="122" y="110" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="900" font-size="44" letter-spacing="3" fill="${stroke}">DODGE</text>
-          <polygon points="220,56 238,56 218,122 200,122" fill="${stroke}"/>
-          <polygon points="248,56 266,56 246,122 228,122" fill="${stroke}"/>`;
+        svgBody = `<text x="122" y="110" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="900" font-size="44" letter-spacing="3" fill="${stroke}">DODGE</text><polygon points="220,56 238,56 218,122 200,122" fill="${stroke}"/><polygon points="248,56 266,56 246,122 228,122" fill="${stroke}"/>`;
       } else if (m.includes("ram")) {
-        svgBody = `
-          <path d="M75,36 L225,36 L210,115 L150,152 L90,115 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
-          <path d="M105,65 Q80,48 92,85 Q122,82 150,104 Q178,82 208,85 Q220,48 195,65" fill="none" stroke="${stroke}" stroke-width="5"/>
-          <text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="${stroke}">RAM</text>`;
+        svgBody = `<path d="M75,36 L225,36 L210,115 L150,152 L90,115 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><path d="M105,65 Q80,48 92,85 Q122,82 150,104 Q178,82 208,85 Q220,48 195,65" fill="none" stroke="${stroke}" stroke-width="5"/><text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="${stroke}">RAM</text>`;
       } else if (m.includes("tesla")) {
-        svgBody = `
-          <path d="M75,45 Q150,24 225,45 L218,57 Q150,38 82,57 Z" fill="${stroke}"/>
-          <path d="M98,64 Q150,52 202,64 L196,74 Q168,67 160,72 L150,152 L140,72 Q132,67 104,74 Z" fill="${stroke}"/>`;
+        svgBody = `<path d="M75,45 Q150,24 225,45 L218,57 Q150,38 82,57 Z" fill="${stroke}"/><path d="M98,64 Q150,52 202,64 L196,74 Q168,67 160,72 L150,152 L140,72 Q132,67 104,74 Z" fill="${stroke}"/>`;
       } else if (m.includes("hyundai")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <path d="M96,130 L122,50 M178,130 L204,50 M108,98 Q150,76 192,82" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M96,130 L122,50 M178,130 L204,50 M108,98 Q150,76 192,82" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>`;
       } else if (m.includes("kia")) {
-        svgBody = `
-          <path d="M55,120 L55,60 L72,60 L72,88 L112,60 L126,60 L88,88 L126,120 L108,120 L78,94 L72,98 L72,120 Z M142,120 L142,60 L158,60 L158,120 Z M174,120 L202,60 L220,60 L248,120 L230,120 L211,76 L192,120 Z" fill="${stroke}"/>`;
+        svgBody = `<path d="M55,120 L55,60 L72,60 L72,88 L112,60 L126,60 L88,88 L126,120 L108,120 L78,94 L72,98 L72,120 Z M142,120 L142,60 L158,60 L158,120 Z M174,120 L202,60 L220,60 L248,120 L230,120 L211,76 L192,120 Z" fill="${stroke}"/>`;
       } else if (m.includes("mazda")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="108" ry="66" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <path d="M58,66 Q105,68 150,110 Q195,68 242,66" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="108" ry="66" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M58,66 Q105,68 150,110 Q195,68 242,66" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/>`;
       } else if (m.includes("lexus")) {
-        svgBody = `
-          <ellipse cx="150" cy="90" rx="116" ry="64" fill="none" stroke="${stroke}" stroke-width="6"/>
-          <path d="M134,36 L108,120 L215,120" fill="none" stroke="${stroke}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
+        svgBody = `<ellipse cx="150" cy="90" rx="116" ry="64" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M134,36 L108,120 L215,120" fill="none" stroke="${stroke}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
       } else {
-        svgBody = `
-          <path d="M50,35 L250,35 L235,120 L150,156 L65,120 Z" fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
-          <text x="150" y="102" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="32" letter-spacing="3" fill="${stroke}">${esc(makeRaw.trim().toUpperCase().slice(0, 12))}</text>`;
+        svgBody = `<path d="M50,35 L250,35 L235,120 L150,156 L65,120 Z" fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/><text x="150" y="102" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="32" letter-spacing="3" fill="${stroke}">${esc(makeRaw.trim().toUpperCase().slice(0, 12))}</text>`;
       }
       box.innerHTML = `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>`;
     }
@@ -916,7 +962,7 @@
             Engine: <strong>${esc(decodedVinData.engine || "N/A")}</strong><br/>
             Drive: ${esc(decodedVinData.drive || "N/A")}${decodedVinData.elec ? ` | Electrification: ${esc(decodedVinData.elec)}` : ""}
           </div>
-          <button class="primary sm" onclick="applyVinAndRefresh()">Apply Exact Specs &amp; Re-Run AI / Search</button>`;
+          <button class="primary sm" onclick="applyVinAndRefresh()">Apply Exact Specs &amp; Re-Run AI</button>`;
       } catch (e) {
         $("vinDecodeResult").innerHTML = `<div class="alert danger">VIN decode error: ${esc(e.message)}</div>`;
       }
@@ -933,7 +979,42 @@
         role: "tech",
         text: `Verified VIN (${decodedVinData.vin}): Exact vehicle is ${decodedVinData.year} ${decodedVinData.make} ${decodedVinData.model} ${decodedVinData.trim} (${decodedVinData.engine}, ${decodedVinData.drive}).`
       });
-      startInvestigation(true);
+      startInvestigation(true, activeSpeedMode);
+    }
+
+    async function lookupSpecsAI(topic) {
+      const cleanTopic = (topic || "").trim() || "General Engine Oil, Coolant, Transmission & Wheel Lug Specs";
+      $("specTopicInput").value = cleanTopic;
+      $("specsAiResult").innerHTML = `<div class="muted">Looking up ${esc(cleanTopic)} for ${esc(activeCase.year)} ${esc(activeCase.make)} ${esc(activeCase.model)}...</div>`;
+      try {
+        const prompt = `Provide practical technician torque specs and fluid capacities for:
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${activeCase.vin ? "(VIN: " + activeCase.vin + ")" : ""}
+Requested System/Fastener: ${cleanTopic}
+
+Return STRICT JSON ONLY:
+{
+  "fluids": [{ "system": "string", "capacity": "string", "spec": "exact OEM fluid spec" }],
+  "torques": [{ "fastener": "string", "spec": "exact torque + sequence/note" }],
+  "note": "Important tech warning or verification reminder"
+}`;
+        const res = await callWorkerAi(prompt, "fast");
+        let html = "";
+        if (res.fluids?.length) {
+          html += `<div style="margin-bottom:8px;"><strong>Fluid Capacities &amp; Specs:</strong></div>` +
+            res.fluids.map(f => `<div class="item"><strong>${esc(f.system)}:</strong> ${esc(f.capacity)}<br/><span class="muted">Spec: ${esc(f.spec)}</span></div>`).join("");
+        }
+        if (res.torques?.length) {
+          html += `<div style="margin:8px 0 4px;"><strong>Torque Specifications:</strong></div>` +
+            res.torques.map(t => `<div class="item"><strong>${esc(t.fastener)}:</strong> <span class="mono" style="color:var(--amber);">${esc(t.spec)}</span></div>`).join("");
+        }
+        if (res.note) html += `<div class="alert warn" style="margin-bottom:0;">${esc(res.note)}</div>`;
+        $("specsAiResult").innerHTML = html || `<div class="muted">No specs returned—try rewording the part.</div>`;
+        $("tagSpecs").textContent = "SPECS READY";
+        $("tagSpecs").className = "tag ok";
+      } catch (e) {
+        const q = encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${cleanTopic} torque spec fluid capacity`);
+        $("specsAiResult").innerHTML = `<div class="alert danger">${esc(e.message)} — <a href="https://www.google.com/search?q=${q}" target="_blank">Search Google Specs</a></div>`;
+      }
     }
 
     const LOCATION_MAPS = {
@@ -1291,7 +1372,7 @@
       setIns("aiSavedInsight", "Saved Fix Match", ins.savedFixAlert);
     }
 
-    async function startInvestigation(preserveChat = false) {
+    async function startInvestigation(preserveChat = false, speedMode = "fast") {
       const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
             model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
             concern = $("inConcern").value.trim();
@@ -1300,11 +1381,15 @@
       stopIntroAudio();
       updateMakeLogo(make);
 
+      activeSpeedMode = speedMode;
       activeCase = { year, make, model, engine, concern, vin: activeCase.vin || "" };
       if (!preserveChat) {
         chatMessages = [];
         collapseAllPanels();
         clearAiTabInsights();
+        $("specsAiResult").innerHTML = "";
+        $("tagSpecs").textContent = "SPECS + AI";
+        $("tagSpecs").className = "tag";
       }
       useAiMode = false;
       pendingAiMsg = null;
@@ -1313,56 +1398,14 @@
       $("diagView").classList.remove("hidden");
       $("btnNewConcern").classList.remove("hidden");
       $("pinUnlockBox").classList.add("hidden");
+      $("btnUpgradeDeep").classList.toggle("hidden", speedMode === "deep");
 
       $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
       $("activeConcernBanner").textContent = `Concern: "${concern}"${activeCase.vin ? " | VIN: " + activeCase.vin : ""}`;
-      $("webResultsBox").textContent = "Searching web for common concerns...";
-      $("nhtsaComplaintsBox").textContent = "Loading & structuring NHTSA field reports...";
 
       const keywords = extractKeywords(concern);
       const y = encodeURIComponent(year), mk = encodeURIComponent(make), md = encodeURIComponent(model);
       const searchQuery = `${year} ${make} ${model} ${engine} ${concern} common fix OR TSB`.replace(/\s+/g, " ").trim();
-
-      const [recallsRes, complaintsRes, modelsRes, webRes] = await Promise.allSettled([
-        fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
-        fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
-        fetch(`https://api.nhtsa.gov/products/vehicle/models?modelYear=${y}&make=${mk}&issueType=c`).then(r => r.json()),
-        fetchWebSearch(searchQuery)
-      ]);
-
-      allRecalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
-      allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
-      const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
-      liveWebContext = webRes.status === "fulfilled" ? (webRes.value.results || []) : [];
-
-      allNhtsaComplaints = allNhtsaComplaints.map(c => {
-        const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
-        let score = 0;
-        keywords.forEach(k => { if (hay.includes(k)) score++; });
-        return { ...c, _score: score };
-      }).sort((a, b) => b._score - a._score);
-      liveNhtsaContext = allNhtsaComplaints.filter(c => c._score > 0).slice(0, 6);
-
-      if (allNhtsaComplaints.length === 0 && suggestedModels.length) {
-        $("modelFixHints").innerHTML = `Try exact NHTSA model: ` + suggestedModels.slice(0, 7)
-          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation(${preserveChat});">${esc(m)}</span>`).join("");
-      } else {
-        $("modelFixHints").innerHTML = "";
-      }
-
-      $("tagWeb").textContent = liveWebContext.length ? `${liveWebContext.length} HITS` : "LINKS";
-      const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
-      const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
-      let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
-      if (liveWebContext.length) {
-        webHtml += liveWebContext.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
-      } else {
-        webHtml += `<div class="muted">Live snippets unavailable right now—use the search links above.</div>`;
-      }
-      $("webResultsBox").innerHTML = webHtml;
-
-      activeComplaintFilter = "MATCHED";
-      renderStructuredComplaints(keywords);
 
       matchingSavedFixes = loadFixes().filter(f =>
         f.make.toLowerCase() === make.toLowerCase() &&
@@ -1375,6 +1418,76 @@
         ? matchingSavedFixes.map(f => `<div class="alert ok"><strong>${esc(f.date || "")} — ${esc(f.cause)}</strong><br/><span class="muted">Symptom: ${esc(f.concern || "")}<br/>Proof: ${esc(f.testSpec)}</span></div>`).join("")
         : `<div class="muted">No saved fixes on your phone for ${esc(year)} ${esc(make)} ${esc(model)} yet.</div>`;
 
+      const matchedTree = matchConcernTree(concern);
+      activeTreeKey = matchedTree || "crank_nostart";
+      renderWiringSection(activeTreeKey);
+
+      const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
+      const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
+      $("webResultsBox").innerHTML = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div><div class="muted">Use Deep Dive for live web snippets.</div>`;
+
+      if (speedMode === "fast") {
+        runWorkerAiTurn(null, "fast").then(ok => {
+          if (!ok && $("pinUnlockBox").classList.contains("hidden")) initLocalChat(matchedTree);
+          buildStory();
+        });
+        loadNhtsaBackground(y, mk, md, keywords, preserveChat);
+      } else {
+        $("webResultsBox").textContent = "Searching live web for TSBs & common concerns...";
+        $("nhtsaComplaintsBox").textContent = "Loading & structuring NHTSA field reports...";
+        await Promise.all([
+          loadNhtsaBackground(y, mk, md, keywords, preserveChat),
+          fetchWebSearch(searchQuery).then(d => { liveWebContext = d.results || []; }).catch(() => { liveWebContext = []; })
+        ]);
+        $("tagWeb").textContent = liveWebContext.length ? `${liveWebContext.length} HITS` : "LINKS";
+        let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
+        if (liveWebContext.length) {
+          webHtml += liveWebContext.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
+        } else {
+          webHtml += `<div class="muted">Live snippets unavailable right now—use the search links above.</div>`;
+        }
+        $("webResultsBox").innerHTML = webHtml;
+
+        const ok = await runWorkerAiTurn(null, "deep");
+        if (!ok && $("pinUnlockBox").classList.contains("hidden")) initLocalChat(matchedTree);
+        buildStory();
+      }
+    }
+
+    async function upgradeToDeepDive() {
+      chatMessages.push({ role: "tech", text: "Run a Deep Dive across live web, NHTSA complaints, and recalls." });
+      await startInvestigation(true, "deep");
+    }
+
+    async function loadNhtsaBackground(y, mk, md, keywords, preserveChat) {
+      const [recallsRes, complaintsRes, modelsRes] = await Promise.allSettled([
+        fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
+        fetch(`https://api.nhtsa.gov/products/vehicle/models?modelYear=${y}&make=${mk}&issueType=c`).then(r => r.json())
+      ]);
+
+      allRecalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
+      allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
+      const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
+
+      allNhtsaComplaints = allNhtsaComplaints.map(c => {
+        const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
+        let score = 0;
+        keywords.forEach(k => { if (hay.includes(k)) score++; });
+        return { ...c, _score: score };
+      }).sort((a, b) => b._score - a._score);
+      liveNhtsaContext = allNhtsaComplaints.filter(c => c._score > 0).slice(0, 6);
+
+      if (allNhtsaComplaints.length === 0 && suggestedModels.length) {
+        $("modelFixHints").innerHTML = `Try exact NHTSA model: ` + suggestedModels.slice(0, 7)
+          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation(${preserveChat}, '${activeSpeedMode}');">${esc(m)}</span>`).join("");
+      } else {
+        $("modelFixHints").innerHTML = "";
+      }
+
+      activeComplaintFilter = "MATCHED";
+      renderStructuredComplaints(keywords);
+
       $("recallsCountTag").textContent = `${allRecalls.length} RECALLS`;
       $("recallsCountTag").className = allRecalls.length ? "tag warn" : "tag";
       $("recallsBox").innerHTML = allRecalls.length
@@ -1384,17 +1497,7 @@
               <div style="margin-top:3px;">${esc(formatSentenceCase(r.Summary))}</div>
               ${r.Remedy ? `<div class="muted" style="margin-top:4px;"><strong>Remedy:</strong> ${esc(formatSentenceCase(r.Remedy))}</div>` : ""}
             </div>`).join("")
-        : `<div class="muted">0 NHTSA recalls found for ${esc(year)} ${esc(make)} ${esc(model)}.</div>`;
-
-      const matchedTree = matchConcernTree(concern);
-      activeTreeKey = matchedTree || "crank_nostart";
-      renderWiringSection(activeTreeKey);
-
-      const ok = await runWorkerAiTurn(null);
-      if (!ok && $("pinUnlockBox").classList.contains("hidden")) {
-        initLocalChat(matchedTree);
-      }
-      buildStory();
+        : `<div class="muted">0 NHTSA recalls found for ${esc(activeCase.year)} ${esc(activeCase.make)} ${esc(activeCase.model)}.</div>`;
     }
 
     function addRelatedConcern() {
@@ -1404,18 +1507,24 @@
       $("relatedConcernInput").value = "";
       $("addConcernBar").classList.add("hidden");
       chatMessages.push({ role: "tech", text: `Additional concern/DTC found: ${extra}` });
-      startInvestigation(true);
+      startInvestigation(true, activeSpeedMode);
     }
 
-    async function callWorkerAi(promptText) {
+    async function callWorkerAi(promptText, mode = "fast", imageBase64 = null, mimeType = "image/jpeg") {
       const pin = loadPin();
+      const bodyObj = { prompt: promptText, mode };
+      if (imageBase64) {
+        bodyObj.imageBase64 = imageBase64;
+        bodyObj.mimeType = mimeType;
+      }
+
       const res = await fetch(WORKER_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "x-shop-pin": pin
         },
-        body: JSON.stringify({ prompt: promptText })
+        body: JSON.stringify(bodyObj)
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401 || data.needPin) {
@@ -1423,10 +1532,12 @@
         err.needPin = true;
         throw err;
       }
-      if (!res.ok) throw new Error(data.error || `Worker HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error?.message || data.error || `Worker HTTP ${res.status}`);
+
       let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       raw = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-      return JSON.parse(raw);
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      return JSON.parse(jsonMatch ? jsonMatch[0] : raw);
     }
 
     async function unlockWithPin() {
@@ -1436,69 +1547,73 @@
       $("pinUnlockBox").classList.add("hidden");
       const msgToRetry = pendingAiMsg;
       pendingAiMsg = null;
-      await runWorkerAiTurn(msgToRetry);
+      await runWorkerAiTurn(msgToRetry, activeSpeedMode);
     }
 
-    async function runWorkerAiTurn(userMsg) {
+    async function retryLastAiTurn() {
+      chatMessages = chatMessages.filter(m => !m.errorNote);
+      await runWorkerAiTurn(pendingAiMsg, activeSpeedMode);
+    }
+
+    async function runWorkerAiTurn(userMsg, mode = "fast") {
       if (userMsg) {
         chatMessages.push({ role: "tech", text: userMsg });
         renderChat();
       }
-      chatMessages.push({ role: "bot", text: "Thinking through live web, recalls, & NHTSA data...", temp: true });
+      chatMessages.push({ role: "bot", text: mode === "fast" ? "Fast Lookup analyzing..." : "Deep Dive analyzing web, recalls & complaints...", temp: true });
       renderChat();
 
-      const webTxt = liveWebContext.map(r => `- ${r.title}: ${r.content}`).join("\n");
-      const nhtsaTxt = liveNhtsaContext.map(c => `- [${c.components}] ${c.summary}`).join("\n");
-      const recallTxt = allRecalls.slice(0, 6).map(r => `- [${r.NHTSACampaignNumber} ${r.Component}] ${r.Summary}`).join("\n");
-      const savedTxt = matchingSavedFixes.slice(0, 4).map(f => `- ${f.concern} -> ${f.cause} (${f.testSpec})`).join("\n");
-      const convTxt = chatMessages.filter(m => !m.temp).map(m => `${m.role === "tech" ? "TECH" : "MENTOR"}: ${m.text}`).join("\n\n");
+      const convTxt = chatMessages.filter(m => !m.temp && !m.errorNote).map(m => `${m.role === "tech" ? "TECH" : "MENTOR"}: ${m.text}`).join("\n\n");
+      let prompt = "";
 
-      const prompt = `You are a Master Automotive Diagnostic Technician talking naturally with a skilled tech in the bay.
+      if (mode === "fast") {
+        prompt = `Master Auto Diagnostic Tech guiding a skilled tech. Be fast, direct, technical.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${activeCase.vin ? "(VIN: " + activeCase.vin + ")" : ""}
+Concern: ${activeCase.concern}
+Conversation:\n${convTxt || "Start diagnosis."}
+Return STRICT JSON ONLY:
+{
+  "reply": "Direct technical response + single highest-value next pinpoint check with expected spec",
+  "quickYes": "Short green Yes/Pass label (or empty string)",
+  "quickNo": "Short red No/Fail label (or empty string)",
+  "suggestedDiagram": "crank_nostart | no_crank | can_bus | parasitic | misfire | fuel_trim | overheat | hv_isolation",
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "short reason" }]
+}`;
+      } else {
+        const webTxt = liveWebContext.map(r => `- ${r.title}: ${r.content}`).join("\n");
+        const nhtsaTxt = liveNhtsaContext.map(c => `- [${c.components}] ${c.summary}`).join("\n");
+        const recallTxt = allRecalls.slice(0, 6).map(r => `- [${r.NHTSACampaignNumber} ${r.Component}] ${r.Summary}`).join("\n");
+        const savedTxt = matchingSavedFixes.slice(0, 4).map(f => `- ${f.concern} -> ${f.cause} (${f.testSpec})`).join("\n");
+
+        prompt = `Master Automotive Diagnostic Technician performing a Deep Dive.
 Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${activeCase.vin ? "(VIN: " + activeCase.vin + ")" : ""}
 Initial Concern: ${activeCase.concern}
-
-Live Web Findings:
-${webTxt || "None"}
-
-Live NHTSA Complaints (matched):
-${nhtsaTxt || "None"}
-
-Open Recalls:
-${recallTxt || "None"}
-
-Shop's Past Saved Fixes:
-${savedTxt || "None"}
-
-Conversation so far:
-${convTxt || "Starting diagnosis."}
-
-Instructions:
-- Be organic, direct, and technical like a real senior tech.
-- Answer any question the tech asked directly first, or interpret their measurements and give the SINGLE highest-value next pinpoint check.
-- Also analyze the other tabs (locations, wiring, web, complaints, recalls, saved fixes) in "tabInsights" to point out concerning items!
-- Return STRICT JSON ONLY:
+Web Findings:\n${webTxt || "None"}\nNHTSA Complaints:\n${nhtsaTxt || "None"}\nOpen Recalls:\n${recallTxt || "None"}\nSaved Fixes:\n${savedTxt || "None"}
+Conversation:\n${convTxt || "Start diagnosis."}
+Return STRICT JSON ONLY:
 {
-  "reply": "Conversational response + next test/question with expected spec",
-  "quickYes": "Short green button text if Yes/No applies (or empty string)",
-  "quickNo": "Short red button text if Yes/No applies (or empty string)",
+  "reply": "Conversational response + next pinpoint check with spec",
+  "quickYes": "Short green Yes/Pass label (or empty string)",
+  "quickNo": "Short red No/Fail label (or empty string)",
   "suggestedDiagram": "crank_nostart | no_crank | can_bus | parasitic | misfire | fuel_trim | overheat | hv_isolation",
-  "rankedCauses": [
-    { "cause": "Specific component/circuit", "confidence": 0-100, "why": "Short reason" }
-  ],
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "short reason" }],
   "tabInsights": {
-    "partLocationTip": "Where top suspected parts typically sit on this vehicle",
-    "wiringTip": "Specific circuit/fuse/relay/ground/pin tip for this concern",
-    "webSummary": "Key TSB/forum takeaway from web findings (or empty if none)",
-    "complaintSummary": "Pattern in NHTSA complaints relevant to this symptom (or empty if none)",
-    "recallAlert": "Flag if any open recall could relate to this concern, or 'No open recalls directly match this concern.'",
-    "savedFixAlert": "Note if a saved shop fix matches this concern (or empty if none)"
+    "partLocationTip": "Where top suspected parts sit on this vehicle",
+    "wiringTip": "Specific circuit/fuse/relay/ground/pin tip",
+    "webSummary": "Key TSB/forum takeaway",
+    "complaintSummary": "NHTSA complaint pattern relevant to concern",
+    "recallAlert": "Any recall matching concern, or 'No open recalls directly match this concern.'",
+    "savedFixAlert": "Any matching saved fix note"
   }
 }`;
+      }
 
       try {
-        const parsed = await callWorkerAi(prompt);
+        const parsed = await callWorkerAi(prompt, mode);
         useAiMode = true;
-        $("diagModeTag").textContent = "ORGANIC AI + WEB";
+        pendingAiMsg = null;
+        $("diagModeTag").textContent = mode === "fast" ? "FAST AI" : "DEEP DIVE AI";
+        $("diagModeTag").className = "tag ok";
         $("pinUnlockBox").classList.add("hidden");
         chatMessages = chatMessages.filter(m => !m.temp);
         chatMessages.push({ role: "bot", text: parsed.reply });
@@ -1507,7 +1622,7 @@ Instructions:
           activeTreeKey = parsed.suggestedDiagram;
           renderWiringSection(activeTreeKey);
         }
-        applyAiTabInsights(parsed.tabInsights);
+        if (parsed.tabInsights) applyAiTabInsights(parsed.tabInsights);
         renderChat(parsed.quickYes, parsed.quickNo);
         renderRankedCauses();
         renderVideosAndLocations(activeTreeKey);
@@ -1531,11 +1646,18 @@ Instructions:
           }
           return false;
         }
+
+        if (useAiMode || userMsg) {
+          pendingAiMsg = null;
+          chatMessages.push({ role: "bot", errorNote: true, text: `Temporary AI hiccup (${err.message}). Your AI chat is still active—tap Retry or send again.` });
+          renderChat();
+          return false;
+        }
+
         useAiMode = false;
         $("diagModeTag").textContent = "LOCAL FALLBACK";
-        chatMessages.push({ role: "bot", text: `AI relay note (${err.message}). Using local diagnostic mode.` });
+        chatMessages.push({ role: "bot", errorNote: true, text: `AI note (${err.message}). Loaded local starter tree below—you can also Retry AI.` });
         renderChat();
-        initLocalChat(matchConcernTree(activeCase.concern));
         return false;
       }
     }
@@ -1546,46 +1668,35 @@ Instructions:
       box.innerHTML = `<div class="muted">AI scanning all ${esc(tabType)} items for concerning patterns...</div>`;
 
       let itemsText = "";
-      if (tabType === "recalls") {
-        itemsText = allRecalls.map(r => `- ${r.NHTSACampaignNumber} [${r.Component}]: ${r.Summary}`).join("\n");
-      } else if (tabType === "complaints") {
-        itemsText = allNhtsaComplaints.slice(0, 20).map(c => `- [${c.components}] ${c.summary}`).join("\n");
-      } else {
-        itemsText = liveWebContext.map(w => `- ${w.title}: ${w.content}`).join("\n");
-      }
+      if (tabType === "recalls") itemsText = allRecalls.map(r => `- ${r.NHTSACampaignNumber} [${r.Component}]: ${r.Summary}`).join("\n");
+      else if (tabType === "complaints") itemsText = allNhtsaComplaints.slice(0, 20).map(c => `- [${c.components}] ${c.summary}`).join("\n");
+      else itemsText = liveWebContext.map(w => `- ${w.title}: ${w.content}`).join("\n");
 
       if (!itemsText) {
-        box.innerHTML = `<div class="muted">No items loaded to analyze.</div>`;
+        box.innerHTML = `<div class="muted">No items loaded to analyze (run Deep Dive first for web snippets).</div>`;
         return;
       }
 
       const prompt = `Analyze these ${tabType} records for a ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} with concern: "${activeCase.concern}".
 Identify ONLY the most concerning / relevant items, common failure parts, and what the tech should verify first.
-Records:
-${itemsText}
-
+Records:\n${itemsText}
 Return STRICT JSON ONLY:
 { "analysis": "Clear bullet-point technician breakdown", "concerningItems": ["short item 1", "short item 2"] }`;
 
       try {
-        const res = await callWorkerAi(prompt);
+        const res = await callWorkerAi(prompt, "fast");
         const tags = (res.concerningItems || []).map(x => `<span class="tag warn" style="margin:2px;">${esc(x)}</span>`).join(" ");
         box.innerHTML = `<div class="alert warn">${tags ? `<div style="margin-bottom:6px;">${tags}</div>` : ""}<div style="white-space:pre-wrap;">${esc(res.analysis)}</div></div>`;
       } catch (e) {
-        box.innerHTML = `<div class="alert danger">${esc(e.message)} (Make sure Shop PIN is unlocked above.)</div>`;
+        box.innerHTML = `<div class="alert danger">${esc(e.message)} (Make sure Shop PIN is unlocked.)</div>`;
       }
     }
 
     function initLocalChat(matchedTree) {
       localStepIdx = 0;
       if (!matchedTree) {
-        rankedCauses = [
-          { cause: `${activeCase.concern} (See Web & NHTSA Findings)`, confidence: 60, why: "Open the collapsed sections on the right or unlock Shop PIN for full AI chat." }
-        ];
-        chatMessages.push({
-          role: "bot",
-          text: `Loaded live NHTSA reports & web links for "${activeCase.concern}". Unlock Shop PIN for full AI chat, or open the collapsed sections to inspect.`
-        });
+        rankedCauses = [{ cause: `${activeCase.concern} (See NHTSA & Web Tabs)`, confidence: 60, why: "Tap Retry AI or open the collapsed tabs on the right." }];
+        chatMessages.push({ role: "bot", text: `Loaded NHTSA & web links for "${activeCase.concern}". Open the collapsed tabs on the right or tap Retry AI.` });
         renderChat("", "");
         renderRankedCauses();
         renderVideosAndLocations("crank_nostart");
@@ -1634,6 +1745,7 @@ Return STRICT JSON ONLY:
         <div class="bubble ${m.role === "tech" ? "tech" : "bot"}">
           <div class="bubble-role">${m.role === "tech" ? "You (Tech)" : "TechDiag Mentor"}</div>
           <div>${esc(m.text)}</div>
+          ${m.errorNote ? `<button class="sm info" style="margin-top:6px;" onclick="retryLastAiTurn()">&#128260; Retry AI</button>` : ""}
         </div>`).join("");
       box.scrollTop = box.scrollHeight;
 
@@ -1655,7 +1767,7 @@ Return STRICT JSON ONLY:
       if (!msg) return;
       inp.value = "";
       if (useAiMode || !$("pinUnlockBox").classList.contains("hidden") || loadPin()) {
-        await runWorkerAiTurn(msg);
+        await runWorkerAiTurn(msg, "fast");
       } else {
         handleLocalReply(msg);
       }
@@ -1753,7 +1865,7 @@ Return STRICT JSON ONLY:
         `CONCERN: ${activeCase.concern}`,
         `DIAGNOSTIC STEPS & FINDINGS:`
       ];
-      chatMessages.filter(m => !m.temp).forEach(m => {
+      chatMessages.filter(m => !m.temp && !m.errorNote).forEach(m => {
         lines.push(`${m.role === "tech" ? "TECH" : "NOTE"}: ${m.text.replace(/\n+/g, " ")}`);
       });
       lines.push(`CAUSE: ${$("roCause").value.trim() || "[Enter root cause]"}`);
