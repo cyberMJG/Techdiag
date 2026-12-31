@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,7 +8,7 @@
   <style>
     :root {
       --bg: #0d1117;
-      --panel: #161b22;
+      --panel: rgba(22, 27, 34, 0.92);
       --panel-alt: #1c232d;
       --border: #2c3544;
       --text: #e6edf3;
@@ -22,10 +21,26 @@
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh; }
+
+    #makeWatermark {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.085;
+      padding: 24px;
+      transition: opacity 0.3s ease;
+    }
+    #makeWatermark svg { width: min(78vw, 480px); height: auto; max-height: 55vh; }
+
+    header, .container { position: relative; z-index: 1; }
 
     header {
-      background: #090d13;
+      background: rgba(9, 13, 19, 0.95);
       border-bottom: 1px solid var(--border);
       padding: 10px 14px;
       display: flex;
@@ -36,12 +51,12 @@
       position: sticky;
       top: 0;
       z-index: 20;
+      backdrop-filter: blur(6px);
     }
     .brand { display: flex; align-items: center; gap: 8px; }
     .badge { background: var(--amber); color: #090d13; font-weight: 800; font-size: 0.72rem; padding: 4px 7px; border-radius: 4px; }
     .brand h1 { margin: 0; font-size: 1rem; }
 
-    /* 16px prevents Android/iOS auto-zoom when tapping inputs */
     input, select, textarea, button { font-family: inherit; font-size: 16px; }
     input, select, textarea {
       background: #0b0f15;
@@ -64,19 +79,19 @@
       font-size: 0.92rem;
     }
     button.primary { background: var(--amber); color: #090d13; border-color: var(--amber); }
-    button.good { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
-    button.bad { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
+    button.good { background: rgba(34, 197, 94, 0.18); border: 2px solid var(--green); color: #86efac; }
+    button.bad { background: rgba(239, 68, 68, 0.18); border: 2px solid var(--red); color: #fca5a5; }
     button.info { background: rgba(56, 189, 248, 0.15); border-color: var(--cyan); color: #bae6fd; }
     button.sm { padding: 7px 10px; font-size: 0.82rem; }
 
-    .container { max-width: 1200px; margin: 0 auto; padding: 12px; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 12px; }
     .hidden { display: none !important; }
 
     .intake-wrap { max-width: 680px; margin: 18px auto; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; backdrop-filter: blur(4px); }
     .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
@@ -84,8 +99,14 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
 
-    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #0b0f15; color: var(--cyan); }
-    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.82rem; background: #0b0f15; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; }
+    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #0b0f15; color: var(--cyan); display: inline-block; }
+    .tag.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); }
+    .tag.danger { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); }
+    .tag.ok { color: #86efac; border-color: rgba(34,197,94,0.45); }
+
+    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.8rem; background: #0b0f15; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; text-decoration: none; }
+    .pill.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.1); }
+    .pill.yt { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.12); }
 
     .alert { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
     .alert.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
@@ -93,9 +114,19 @@
     .alert.ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
 
     .step-box { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .alt-answer-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
     .cause-bar-bg { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
     .progress { height: 6px; background: #1e2633; border-radius: 4px; overflow: hidden; margin: 6px 0; }
     .progress > div { height: 100%; background: var(--amber); transition: width 0.25s ease; }
+
+    .complaint-card { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 9px; }
+    .complaint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #1e2633; }
+    .complaint-body { font-size: 0.87rem; color: #d0d7de; }
+    .complaint-body mark { background: rgba(245,158,11,0.28); color: #fde68a; padding: 0 3px; border-radius: 3px; }
+    details summary { cursor: pointer; color: var(--cyan); font-size: 0.8rem; margin-top: 6px; }
+
+    .svg-wrap { background: #090d13; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
+    .svg-wrap svg { width: 100%; min-width: 310px; height: auto; display: block; }
 
     .item { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
     .muted { color: var(--muted); font-size: 0.84rem; }
@@ -111,6 +142,8 @@
   </style>
 </head>
 <body>
+  <div id="makeWatermark" aria-hidden="true"></div>
+
   <header>
     <div class="brand">
       <div class="badge">TECHDIAG</div>
@@ -124,20 +157,19 @@
   </header>
 
   <div class="container">
-    <!-- SETTINGS MODAL / PANEL (OPTIONAL KEYS) -->
     <section id="settingsView" class="card hidden">
       <h2>Optional Web &amp; AI Keys <span class="tag">STORED ONLY ON YOUR PHONE</span></h2>
       <p class="muted" style="margin-top:0;">
-        The app works free with zero keys (using NHTSA live field data, free keyless Tavily web search, and built-in diagnostic trees).
-        If you want unlimited web search or custom AI follow-up questions, paste free keys below:
+        Works free with zero keys (live NHTSA data, keyless Tavily search, guided trees, wiring/location schematics, YouTube links &amp; calculators).
+        Add free keys below for unlimited web searches or custom AI follow-up questions:
       </p>
       <div class="grid-2">
         <div class="field">
           <label>Tavily Web Search Key (tavily.com — 1,000 free/mo)</label>
-          <input id="keyTavily" type="password" placeholder="tvly-... (leave blank for keyless mode)" />
+          <input id="keyTavily" type="password" placeholder="tvly-... (optional)" />
         </div>
         <div class="field">
-          <label>Google Gemini API Key (aistudio.google.com — enables AI questions)</label>
+          <label>Google Gemini API Key (aistudio.google.com — AI questions)</label>
           <input id="keyGemini" type="password" placeholder="AIza... (optional)" />
         </div>
       </div>
@@ -147,7 +179,6 @@
       </div>
     </section>
 
-    <!-- BAY CALCULATORS & SCOPE GUIDE -->
     <section id="toolsView" class="card hidden">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">Bay Calculators &amp; Scope Guide</h2>
@@ -225,15 +256,26 @@
       </div>
     </section>
 
-    <!-- VIEW 1: CLEAN OPENING INTAKE -->
     <section id="intakeView" class="intake-wrap">
       <div class="card">
         <h2>Start Diagnosis <span class="tag">LIVE WEB + NHTSA</span></h2>
-        <p class="muted" style="margin-top:0;">Enter vehicle info and concern. We'll search the web &amp; NHTSA reports for similar issues, then ask step-by-step questions to narrow down the cause.</p>
+        <p class="muted" style="margin-top:0;">Enter vehicle info and concern. Choose Make to load the emblem watermark, search web &amp; NHTSA, and walk through narrowing questions.</p>
 
         <div class="grid-4">
           <div class="field"><label>Year</label><input id="inYear" type="number" placeholder="2019" /></div>
-          <div class="field"><label>Make</label><input id="inMake" placeholder="Ford" /></div>
+          <div class="field">
+            <label>Make</label>
+            <input id="inMake" list="makeList" placeholder="Ford" oninput="updateMakeLogo(this.value)" />
+            <datalist id="makeList">
+              <option value="Ford"><option value="Chevrolet"><option value="GMC"><option value="Dodge">
+              <option value="Ram"><option value="Jeep"><option value="Chrysler"><option value="Toyota">
+              <option value="Honda"><option value="Nissan"><option value="Subaru"><option value="Hyundai">
+              <option value="Kia"><option value="Mazda"><option value="Volkswagen"><option value="BMW">
+              <option value="Mercedes-Benz"><option value="Audi"><option value="Lexus"><option value="Acura">
+              <option value="Cadillac"><option value="Buick"><option value="Lincoln"><option value="Volvo">
+              <option value="Porsche"><option value="Infiniti"><option value="Tesla"><option value="Mitsubishi">
+            </datalist>
+          </div>
           <div class="field"><label>Model</label><input id="inModel" placeholder="F-150" /></div>
           <div class="field"><label>Engine Size</label><input id="inEngine" placeholder="3.5L V6" /></div>
         </div>
@@ -246,7 +288,7 @@
         <button class="primary" style="width:100%; padding:12px;" onclick="startInvestigation()">Search Web &amp; Start Narrowing Diagnosis</button>
 
         <div style="margin-top:12px;">
-          <div class="muted" style="margin-bottom:4px;">Tap an example to test:</div>
+          <div class="muted" style="margin-bottom:4px;">Tap an example:</div>
           <span class="pill" onclick="fillSample('2018','Ford','F-150','3.5L V6','engine crank but no start')">Crank / No-Start</span>
           <span class="pill" onclick="fillSample('2020','Chevrolet','Silverado 1500','5.3L V8','rough idle misfire P0300')">Misfire P0300</span>
           <span class="pill" onclick="fillSample('2017','Jeep','Grand Cherokee','3.6L V6','battery dead overnight parasitic draw')">Parasitic Draw</span>
@@ -255,12 +297,24 @@
       </div>
     </section>
 
-    <!-- VIEW 2: ACTIVE GUIDED DIAGNOSIS + LIVE WEB/NHTSA -->
     <section id="diagView" class="hidden">
       <div class="card" style="padding:12px;">
-        <strong id="activeVehBanner" style="font-size:1.05rem;"></strong>
-        <div id="activeConcernBanner" class="muted"></div>
-        <div id="modelFixHints" class="muted" style="margin-top:6px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong id="activeVehBanner" style="font-size:1.05rem;"></strong>
+            <div id="activeConcernBanner" class="muted"></div>
+            <div id="modelFixHints" class="muted" style="margin-top:4px;"></div>
+          </div>
+          <button class="sm info" onclick="toggleSection('addConcernBar')">+ Add Related Concern</button>
+        </div>
+
+        <div id="addConcernBar" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <label style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Add Another Symptom / DTC Found</label>
+          <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+            <input id="relatedConcernInput" style="flex:1; min-width:200px;" placeholder="e.g. also has U0100, stalls warm, P0171..." />
+            <button class="primary sm" onclick="addRelatedConcern()">Search &amp; Switch/Append Tree</button>
+          </div>
+        </div>
       </div>
 
       <div class="grid-2">
@@ -277,6 +331,11 @@
           </div>
 
           <div class="card">
+            <h2>Related Repair Videos <span class="tag" style="color:#fca5a5; border-color:rgba(239,68,68,0.45);">YOUTUBE</span></h2>
+            <div id="youtubeBox" class="muted">Loading related repair videos...</div>
+          </div>
+
+          <div class="card">
             <h3>Save Verified Fix &amp; 3-C Story</h3>
             <div class="field"><label>Verified Root Cause</label><input id="roCause" placeholder="e.g. Corroded FPDM ground G401" oninput="buildStory()" /></div>
             <div class="field"><label>Repair &amp; Proof</label><input id="roCorrection" placeholder="e.g. Cleaned ground, 0.04V drop & 58 psi" oninput="buildStory()" /></div>
@@ -290,13 +349,24 @@
 
         <div>
           <div class="card">
+            <h2>Exploded Views &amp; Part Locations <span class="tag">LOCATOR + OEM</span></h2>
+            <div id="partLocBox" class="muted">Loading part locations...</div>
+          </div>
+
+          <div class="card">
+            <h2>Concern Wiring Diagram &amp; Test Points <span class="tag">SCHEMATIC</span></h2>
+            <div id="wiringTabBar" style="margin-bottom:8px;"></div>
+            <div id="wiringBox"></div>
+          </div>
+
+          <div class="card">
             <h2>Web Findings &amp; TSB Search <span class="tag">LIVE WEB</span></h2>
             <div id="webResultsBox" class="muted">Searching web...</div>
           </div>
 
           <div class="card">
-            <h2>NHTSA Common Field Complaints <span class="tag">REAL FAILURES</span></h2>
-            <div id="nhtsaTopComp" style="margin-bottom:8px;"></div>
+            <h2>Common Field Complaints <span id="nhtsaCountTag" class="tag">NHTSA</span></h2>
+            <div id="nhtsaFilterBar" style="margin-bottom:8px;"></div>
             <div id="nhtsaComplaintsBox" class="muted">Loading NHTSA records...</div>
           </div>
 
@@ -322,68 +392,515 @@
     let rankedCauses = [];
     let useAiMode = false;
     let currentAiQuestion = null;
+    let allNhtsaComplaints = [];
+    let activeComplaintFilter = "MATCHED";
 
-    function loadKeys() {
-      try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); }
-      catch { return {}; }
-    }
-    function saveKeys() {
-      localStorage.setItem(KEYS_STORE, JSON.stringify({
-        tavily: $("keyTavily").value.trim(),
-        gemini: $("keyGemini").value.trim()
-      }));
-      alert("Keys saved locally on your phone.");
-      $("settingsView").classList.add("hidden");
+    function updateMakeLogo(makeRaw) {
+      const box = $("makeWatermark");
+      const m = (makeRaw || "").trim().toLowerCase();
+      if (!m) { box.innerHTML = ""; return; }
+      const stroke = "#e6edf3";
+      let svgBody = "";
+
+      if (m.includes("ford")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="135" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <ellipse cx="150" cy="90" rx="124" ry="52" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+          <text x="150" y="106" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="60" fill="${stroke}">Ford</text>`;
+      } else if (m.includes("chev") || m.includes("chevy")) {
+        svgBody = `
+          <polygon points="20,72 98,72 108,45 192,45 202,72 280,72 268,108 202,108 192,135 108,135 98,108 32,108" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
+          <polygon points="34,79 104,79 114,53 186,53 196,79 266,79 258,101 196,101 186,127 114,127 104,101 42,101" fill="none" stroke="${stroke}" stroke-width="2.5"/>`;
+      } else if (m.includes("jeep")) {
+        svgBody = `
+          <circle cx="48" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="252" cy="90" r="24" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <rect x="86" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="105" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="124" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="143" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="162" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="181" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <rect x="200" y="48" width="12" height="84" rx="6" fill="none" stroke="${stroke}" stroke-width="4"/>`;
+      } else if (m.includes("toyota")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="110" ry="68" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <ellipse cx="150" cy="90" rx="28" ry="65" fill="none" stroke="${stroke}" stroke-width="5"/>
+          <ellipse cx="150" cy="60" rx="74" ry="26" fill="none" stroke="${stroke}" stroke-width="5"/>`;
+      } else if (m.includes("honda")) {
+        svgBody = `
+          <path d="M55,35 Q150,25 245,35 L230,135 Q150,152 70,135 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M98,46 L114,46 L120,86 L180,86 L186,46 L202,46 L192,132 L176,132 L176,101 L124,101 L124,132 L108,132 Z" fill="none" stroke="${stroke}" stroke-width="4"/>`;
+      } else if (m.includes("bmw")) {
+        svgBody = `
+          <circle cx="150" cy="90" r="76" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="150" cy="90" r="50" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <line x1="150" y1="40" x2="150" y2="140" stroke="${stroke}" stroke-width="4"/>
+          <line x1="100" y1="90" x2="200" y2="90" stroke="${stroke}" stroke-width="4"/>
+          <path d="M150,40 A50,50 0 0,0 100,90 L150,90 Z" fill="${stroke}" opacity="0.35"/>
+          <path d="M150,140 A50,50 0 0,0 200,90 L150,90 Z" fill="${stroke}" opacity="0.35"/>`;
+      } else if (m.includes("mercedes")) {
+        svgBody = `
+          <circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="150" cy="90" r="64" fill="none" stroke="${stroke}" stroke-width="2"/>
+          <polygon points="150,22 160,82 212,126 150,100 88,126 140,82" fill="none" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>`;
+      } else if (m.includes("audi")) {
+        svgBody = `
+          <circle cx="72" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="124" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="176" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <circle cx="228" cy="90" r="34" fill="none" stroke="${stroke}" stroke-width="6"/>`;
+      } else if (m.includes("volkswagen") || m === "vw") {
+        svgBody = `
+          <circle cx="150" cy="90" r="74" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <polyline points="105,34 150,102 195,34" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/>
+          <polyline points="92,66 130,144 150,104 170,144 208,66" fill="none" stroke="${stroke}" stroke-width="8" stroke-linejoin="round"/>`;
+      } else if (m.includes("subaru")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <polygon points="95,62 102,80 120,86 102,92 95,110 88,92 70,86 88,80" fill="${stroke}"/>
+          <polygon points="150,48 154,58 164,62 154,66 150,76 146,66 136,62 146,58" fill="${stroke}"/>
+          <polygon points="196,60 200,69 209,72 200,75 196,84 192,75 183,72 192,69" fill="${stroke}"/>
+          <polygon points="165,92 169,101 178,104 169,107 165,116 161,107 152,104 161,101" fill="${stroke}"/>
+          <polygon points="212,95 215,103 223,106 215,109 212,117 209,109 201,106 209,103" fill="${stroke}"/>
+          <polygon points="135,106 138,113 145,116 138,119 135,126 132,119 125,116 132,113" fill="${stroke}"/>`;
+      } else if (m.includes("nissan")) {
+        svgBody = `
+          <path d="M90,56 A68,68 0 1,1 210,56" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M210,124 A68,68 0 1,1 90,124" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <rect x="42" y="72" width="216" height="36" fill="none" stroke="${stroke}" stroke-width="4"/>
+          <text x="150" y="98" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="24" letter-spacing="6" fill="${stroke}">NISSAN</text>`;
+      } else if (m.includes("gmc")) {
+        svgBody = `
+          <rect x="35" y="52" width="230" height="76" rx="10" fill="none" stroke="${stroke}" stroke-width="5"/>
+          <text x="150" y="109" text-anchor="middle" font-family="Impact, sans-serif" font-weight="900" font-size="60" letter-spacing="8" fill="${stroke}">GMC</text>`;
+      } else if (m.includes("dodge")) {
+        svgBody = `
+          <text x="122" y="110" text-anchor="middle" font-family="sans-serif" font-style="italic" font-weight="900" font-size="44" letter-spacing="3" fill="${stroke}">DODGE</text>
+          <polygon points="220,56 238,56 218,122 200,122" fill="${stroke}"/>
+          <polygon points="248,56 266,56 246,122 228,122" fill="${stroke}"/>`;
+      } else if (m.includes("ram")) {
+        svgBody = `
+          <path d="M75,36 L225,36 L210,115 L150,152 L90,115 Z" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M105,65 Q80,48 92,85 Q122,82 150,104 Q178,82 208,85 Q220,48 195,65" fill="none" stroke="${stroke}" stroke-width="5"/>
+          <text x="150" y="128" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" letter-spacing="4" fill="${stroke}">RAM</text>`;
+      } else if (m.includes("tesla")) {
+        svgBody = `
+          <path d="M75,45 Q150,24 225,45 L218,57 Q150,38 82,57 Z" fill="${stroke}"/>
+          <path d="M98,64 Q150,52 202,64 L196,74 Q168,67 160,72 L150,152 L140,72 Q132,67 104,74 Z" fill="${stroke}"/>`;
+      } else if (m.includes("hyundai")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="126" ry="62" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M96,130 L122,50 M178,130 L204,50 M108,98 Q150,76 192,82" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>`;
+      } else if (m.includes("kia")) {
+        svgBody = `
+          <path d="M55,120 L55,60 L72,60 L72,88 L112,60 L126,60 L88,88 L126,120 L108,120 L78,94 L72,98 L72,120 Z M142,120 L142,60 L158,60 L158,120 Z M174,120 L202,60 L220,60 L248,120 L230,120 L211,76 L192,120 Z" fill="${stroke}"/>`;
+      } else if (m.includes("mazda")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="108" ry="66" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M58,66 Q105,68 150,110 Q195,68 242,66" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/>`;
+      } else if (m.includes("lexus")) {
+        svgBody = `
+          <ellipse cx="150" cy="90" rx="116" ry="64" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <path d="M134,36 L108,120 L215,120" fill="none" stroke="${stroke}" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
+      } else {
+        svgBody = `
+          <path d="M50,35 L250,35 L235,120 L150,156 L65,120 Z" fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <text x="150" y="102" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="32" letter-spacing="3" fill="${stroke}">${esc(makeRaw.trim().toUpperCase().slice(0, 12))}</text>`;
+      }
+      box.innerHTML = `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>`;
     }
 
-    function loadFixes() {
-      try { return JSON.parse(localStorage.getItem(FIXES_STORE) || "[]"); }
-      catch { return []; }
+    const LOCATION_MAPS = {
+      crank_nostart: {
+        title: "No-Start Component Locator (Top-Down Vehicle View)",
+        notes: [
+          "Fuel Pump / FPDM: Top of fuel tank (under rear seat access hatch) or rear frame crossmember near spare tire.",
+          "CKP Sensor: Lower engine block / bellhousing seam (watch for heat-soak or oil-soaked connector).",
+          "Underhood PDC: Houses Fuel Pump Relay, Ignition Relay, and Main ECM fuses."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 185" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="20" width="600" height="145" rx="22" fill="#121821" stroke="#2c3544" stroke-width="2"/>
+            <text x="45" y="42" fill="#8b949e" font-size="10">FRONT BUMPER</text>
+            <text x="545" y="42" fill="#8b949e" font-size="10">REAR</text>
+            <rect x="50" y="52" width="175" height="90" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="137" y="70" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">ENGINE BAY</text>
+            <circle cx="95" cy="95" r="7" fill="#f59e0b"/><text x="107" y="99" fill="#fde68a" font-size="9">PDC / FP Relay</text>
+            <circle cx="95" cy="122" r="7" fill="#22c55e"/><text x="107" y="126" fill="#86efac" font-size="9">CKP (Lower Block)</text>
+
+            <rect x="235" y="52" width="120" height="90" rx="8" fill="#161b22" stroke="#8b949e" stroke-width="1.5"/>
+            <text x="295" y="70" text-anchor="middle" fill="#e6edf3" font-size="10" font-weight="bold">FIREWALL / BELL</text>
+            <circle cx="255" cy="95" r="7" fill="#38bdf8"/><text x="267" y="99" fill="#bae6fd" font-size="9">ECM / PCM</text>
+            <circle cx="255" cy="122" r="7" fill="#ef4444"/><text x="267" y="126" fill="#fca5a5" font-size="9">Bellhousing CKP</text>
+
+            <rect x="425" y="48" width="160" height="98" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="505" y="68" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">REAR / FUEL TANK</text>
+            <circle cx="445" cy="95" r="7" fill="#f59e0b"/><text x="457" y="99" fill="#fde68a" font-size="9">Fuel Pump Module</text>
+            <circle cx="445" cy="122" r="7" fill="#ef4444"/><text x="457" y="126" fill="#fca5a5" font-size="9">FPDM (Frame Rail)</text>
+          </svg>`
+      },
+      no_crank: {
+        title: "Starting System Component Locator",
+        notes: [
+          "Starter Motor & Solenoid: Lower engine block bolted to bellhousing (accessible from underneath or under intake).",
+          "Park/Neutral (TRS) Switch: Side of transmission case at shift linkage.",
+          "Engine Ground Strap: Typically cylinder head/block to firewall or frame rail."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/>
+            <rect x="45" y="38" width="150" height="88" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="120" y="56" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">BATTERY &amp; PDC</text>
+            <text x="120" y="78" text-anchor="middle" fill="#e6edf3" font-size="9">Starter Relay + Mega Fuse</text>
+            <text x="120" y="98" text-anchor="middle" fill="#86efac" font-size="9">Block Ground Strap</text>
+
+            <rect x="220" y="38" width="175" height="88" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="307" y="56" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">BELLHOUSING / TRANS</text>
+            <text x="307" y="80" text-anchor="middle" fill="#bae6fd" font-size="9">Starter Motor (B+ &amp; S-Term)</text>
+            <text x="307" y="102" text-anchor="middle" fill="#fde68a" font-size="9">P/N Range Switch (Side)</text>
+
+            <rect x="420" y="38" width="175" height="88" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="507" y="56" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">CABIN / STEERING</text>
+            <text x="507" y="80" text-anchor="middle" fill="#e6edf3" font-size="9">Brake / Clutch Switch</text>
+            <text x="507" y="102" text-anchor="middle" fill="#e6edf3" font-size="9">Start Button / BCM</text>
+          </svg>`
+      },
+      can_bus: {
+        title: "CAN Bus & High-Risk Moisture Node Locator",
+        notes: [
+          "Gateway / BCM: Driver kick panel or under dash near OBD-II DLC.",
+          "Water-Intrusion Suspects: Front Radar (behind grille), Blind-Spot Radars (rear bumper corners), Trailer Module, Liftgate Module."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/>
+            <rect x="40" y="40" width="130" height="82" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="105" y="60" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">FRONT GRILLE ZONE</text>
+            <text x="105" y="82" text-anchor="middle" fill="#e6edf3" font-size="9">Radar / Active Shutters</text>
+            <text x="105" y="100" text-anchor="middle" fill="#8b949e" font-size="9">(Corrosion / Impact)</text>
+
+            <rect x="195" y="40" width="210" height="82" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="300" y="60" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">CABIN BACKBONE</text>
+            <text x="300" y="82" text-anchor="middle" fill="#fde68a" font-size="9">DLC + Gateway + Star Connectors</text>
+            <text x="300" y="100" text-anchor="middle" fill="#86efac" font-size="9">BCM / ABS / ECM</text>
+
+            <rect x="430" y="40" width="165" height="82" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="512" y="60" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">REAR BUMPER ZONE</text>
+            <text x="512" y="82" text-anchor="middle" fill="#e6edf3" font-size="9">Blind-Spot / Trailer Mod</text>
+            <text x="512" y="100" text-anchor="middle" fill="#8b949e" font-size="9">(Unplug to Test Bus)</text>
+          </svg>`
+      },
+      misfire: {
+        title: "Induction, Ignition & Fuel Component Locator",
+        notes: [
+          "MAF & Intake Boot: Directly behind air filter box (inspect flexible ribs underneath for hidden tears).",
+          "PCV & EVAP Purge Valve: Top/side of intake manifold (pinch purge hose to test stuck-open vacuum leak).",
+          "Ignition Coils & Injectors: Top valve cover / fuel rail (check Bank 1 vs Bank 2 cylinder numbering)."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="18" width="600" height="128" rx="18" fill="#121821" stroke="#2c3544" stroke-width="2"/>
+            <rect x="40" y="42" width="150" height="80" rx="8" fill="#161b22" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="115" y="62" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">AIR INLET</text>
+            <text x="115" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Airbox -&gt; MAF -&gt; Boot</text>
+            <text x="115" y="104" text-anchor="middle" fill="#fde68a" font-size="9">Throttle Body</text>
+
+            <rect x="215" y="42" width="190" height="80" rx="8" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="310" y="62" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">TOP END / MANIFOLD</text>
+            <text x="310" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Coils, Plugs &amp; Injectors</text>
+            <text x="310" y="104" text-anchor="middle" fill="#86efac" font-size="9">PCV / Purge / Intake Gasket</text>
+
+            <rect x="430" y="42" width="165" height="80" rx="8" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="512" y="62" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="bold">EXHAUST / O2</text>
+            <text x="512" y="84" text-anchor="middle" fill="#e6edf3" font-size="9">Manifold Flange Leaks</text>
+            <text x="512" y="104" text-anchor="middle" fill="#fde68a" font-size="9">B1S1 / B2S1 Upstream O2</text>
+          </svg>`
+      }
+    };
+    LOCATION_MAPS.parasitic = LOCATION_MAPS.can_bus;
+    LOCATION_MAPS.fuel_trim = LOCATION_MAPS.misfire;
+    LOCATION_MAPS.overheat = LOCATION_MAPS.misfire;
+    LOCATION_MAPS.hv_isolation = LOCATION_MAPS.can_bus;
+
+    function getOemCatalogLink(make) {
+      const m = (make || "").toLowerCase();
+      if (m.includes("bmw") || m.includes("mini")) return { name: "RealOEM Exploded Parts", url: "https://www.realoem.com/" };
+      if (m.includes("ford") || m.includes("lincoln")) return { name: "Ford OEM Parts Catalog", url: "https://parts.ford.com/" };
+      if (m.includes("chev") || m.includes("gmc") || m.includes("cadillac") || m.includes("buick")) return { name: "GM Parts Giant Exploded", url: "https://www.gmpartsgiant.com/" };
+      if (m.includes("dodge") || m.includes("ram") || m.includes("jeep") || m.includes("chrysler")) return { name: "Mopar OEM Exploded Parts", url: "https://store.mopar.com/" };
+      if (m.includes("toyota") || m.includes("lexus") || m.includes("honda") || m.includes("nissan") || m.includes("subaru") || m.includes("mazda") || m.includes("hyundai") || m.includes("kia")) {
+        return { name: "PartsOuq Exploded Diagrams", url: "https://partsouq.com/" };
+      }
+      return { name: "RockAuto / Catalog Lookup", url: "https://www.rockauto.com/" };
     }
 
-    function toggleSection(id) {
-      $(id).classList.toggle("hidden");
+    function renderVideosAndLocations(treeKey) {
+      const veh = `${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`.replace(/\s+/g, " ").trim();
+      const topRepairs = (rankedCauses || []).slice(0, 3);
+
+      const mainYtUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${activeCase.concern} diagnosis fix`)}`;
+      const repairYtHtml = topRepairs.map((c, idx) => {
+        const cleanName = c.cause.replace(/\(.*?\)/g, "").split("/")[0].trim();
+        const diagYt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${cleanName} test diagnosis`)}`;
+        const fixYt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${cleanName} replacement repair`)}`;
+        return `
+          <div class="item">
+            <div><strong>#${idx + 1} Suspect (${Math.round(c.confidence || 0)}%):</strong> ${esc(c.cause)}</div>
+            <div style="margin-top:5px;">
+              <a class="pill yt" href="${diagYt}" target="_blank">&#9654; How to Test / Diagnose</a>
+              <a class="pill yt" href="${fixYt}" target="_blank">&#9654; Replacement / Repair Video</a>
+            </div>
+          </div>`;
+      }).join("");
+
+      $("youtubeBox").innerHTML = `
+        <div style="margin-bottom:8px;">
+          <a class="pill yt" href="${mainYtUrl}" target="_blank">&#9654; YouTube: "${esc(veh)} ${esc(activeCase.concern)}"</a>
+        </div>
+        ${repairYtHtml || `<div class="muted">Answer questions to rank repair videos.</div>`}
+        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+          <input id="customYtInput" style="flex:1; min-width:170px;" placeholder="Search YouTube for specific part..." />
+          <button class="sm bad" onclick="openCustomYt()">&#9654; Search</button>
+        </div>`;
+
+      const map = LOCATION_MAPS[treeKey] || LOCATION_MAPS.crank_nostart;
+      const oemCat = getOemCatalogLink(activeCase.make);
+      const topPart = topRepairs[0]?.cause?.replace(/\(.*?\)/g, "").split("/")[0].trim() || activeCase.concern;
+
+      const explodedLinksHtml = topRepairs.map((c, idx) => {
+        const partName = c.cause.replace(/\(.*?\)/g, "").split("/")[0].trim();
+        const imgExploded = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${partName} exploded view diagram`)}`;
+        const imgLoc = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${partName} location`)}`;
+        return `
+          <div class="item">
+            <strong>#${idx + 1} ${esc(partName)}</strong>
+            <div style="margin-top:4px;">
+              <a class="pill" href="${imgExploded}" target="_blank">&#128269; Exploded View Diagram</a>
+              <a class="pill" href="${imgLoc}" target="_blank">&#128205; Exact Part Location Photo</a>
+            </div>
+          </div>`;
+      }).join("");
+
+      $("partLocBox").innerHTML = `
+        <div class="muted" style="margin-bottom:6px;"><strong>${esc(map.title)}</strong></div>
+        <div class="svg-wrap">${map.svg}</div>
+        <div style="margin-bottom:8px;">
+          ${map.notes.map(n => `<div class="muted" style="margin-bottom:3px;">&bull; ${esc(n)}</div>`).join("")}
+        </div>
+        ${explodedLinksHtml}
+        <div class="alert" style="margin-bottom:0;">
+          <strong>OEM Exploded Parts Catalogs:</strong><br/>
+          <a href="${oemCat.url}" target="_blank">${esc(oemCat.name)}</a> &bull;
+          <a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${veh} ${topPart} parts diagram`)}" target="_blank">Google Exploded Diagrams</a> &bull;
+          <a href="https://charm.li/" target="_blank">CHARM Component Locations</a>
+        </div>`;
     }
 
-    function showToolTab(paneId, btn) {
-      document.querySelectorAll(".tool-pane").forEach(p => p.classList.add("hidden"));
-      document.querySelectorAll(".subtabs button").forEach(b => b.classList.remove("active"));
-      $(paneId).classList.remove("hidden");
-      btn.classList.add("active");
+    function openCustomYt() {
+      const q = ($("customYtInput")?.value || "").trim();
+      if (!q) return;
+      const veh = `${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`.trim();
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${veh} ${q}`)}`, "_blank");
     }
 
-    function fillSample(y, mk, md, eng, con) {
-      $("inYear").value = y; $("inMake").value = mk; $("inModel").value = md;
-      $("inEngine").value = eng; $("inConcern").value = con;
+    const WIRING_SCHEMATICS = {
+      crank_nostart: {
+        title: "Fuel Delivery + CKP Sync + Coil Ignition Feed",
+        testPoints: [
+          "TP1 (Fuel Pump / FPDM Feed): Expect B+ (12.6V) for 2s KOEO & steady while cranking.",
+          "TP2 (CKP Signal at ECM): Hall 0–5V/12V square wave | VR >1.5V p-p AC cranking.",
+          "TP3 (COP Coil B+ & Trigger): >10.5V B+ cranking; crisp 5V ECM IGT trigger pulses."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="20" width="90" height="50" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+            <text x="55" y="42" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATT +12V</text>
+            <text x="55" y="58" text-anchor="middle" fill="#8b949e" font-size="10">Main Relay</text>
+            <line x1="100" y1="45" x2="170" y2="45" stroke="#ef4444" stroke-width="3"/>
+            <rect x="170" y="24" width="85" height="42" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+            <text x="212" y="43" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">FUSES</text>
+            <text x="212" y="57" text-anchor="middle" fill="#8b949e" font-size="10">FP / INJ / IGN</text>
+            <line x1="255" y1="35" x2="360" y2="35" stroke="#ef4444" stroke-width="2.5"/>
+            <circle cx="310" cy="35" r="9" fill="#f59e0b"/><text x="310" y="39" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text>
+            <rect x="360" y="14" width="120" height="44" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="420" y="33" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">FUEL PUMP / FPDM</text>
+            <text x="420" y="48" text-anchor="middle" fill="#8b949e" font-size="9">40–65 psi PFI / GDI LP</text>
+            <line x1="255" y1="55" x2="360" y2="95" stroke="#ef4444" stroke-width="2.5"/>
+            <circle cx="310" cy="76" r="9" fill="#f59e0b"/><text x="310" y="80" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text>
+            <rect x="360" y="75" width="120" height="44" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="420" y="94" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">COILS &amp; INJECTORS</text>
+            <text x="420" y="109" text-anchor="middle" fill="#8b949e" font-size="9">&gt;10.5V Cranking</text>
+            <rect x="10" y="140" width="120" height="52" rx="6" fill="#161b22" stroke="#22c55e" stroke-width="2"/>
+            <text x="70" y="162" text-anchor="middle" fill="#86efac" font-size="11" font-weight="bold">CKP SENSOR</text>
+            <text x="70" y="178" text-anchor="middle" fill="#8b949e" font-size="9">5V / Sig / Gnd</text>
+            <line x1="130" y1="166" x2="245" y2="166" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,3"/>
+            <circle cx="185" cy="166" r="9" fill="#f59e0b"/><text x="185" y="170" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text>
+            <rect x="245" y="135" width="115" height="60" rx="6" fill="#1c232d" stroke="#e6edf3" stroke-width="2"/>
+            <text x="302" y="160" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="bold">ECM / PCM</text>
+            <text x="302" y="176" text-anchor="middle" fill="#8b949e" font-size="9">Sync -&gt; Drivers</text>
+            <line x1="360" y1="150" x2="420" y2="119" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="480" y1="35" x2="555" y2="35" stroke="#22c55e" stroke-width="2.5"/>
+            <line x1="480" y1="97" x2="555" y2="97" stroke="#22c55e" stroke-width="2.5"/>
+            <line x1="555" y1="35" x2="555" y2="175" stroke="#22c55e" stroke-width="3"/>
+            <text x="588" y="175" fill="#86efac" font-size="11" font-weight="bold">CHASSIS GND</text>
+            <text x="588" y="190" fill="#8b949e" font-size="9">&lt;0.1V Drop</text>
+          </svg>`
+      },
+      no_crank: {
+        title: "Starter Solenoid Control & High-Current Cable Loop",
+        testPoints: [
+          "TP1 (Relay Pin 85/86): 12V & ECM/BCM ground command only when P/N & Brake/Clutch valid.",
+          "TP2 (Starter S-Terminal Pin 50): Expect >10.5V when holding key in START.",
+          "TP3 (Cable Loaded Drop): Batt(+) to Starter B+ <0.5V; Starter Case to Batt(-) <0.3V."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 205" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="20" width="95" height="54" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+            <text x="59" y="42" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATTERY 12V</text>
+            <text x="59" y="58" text-anchor="middle" fill="#8b949e" font-size="9">≥12.4V / ≥10V Load</text>
+            <line x1="107" y1="36" x2="430" y2="36" stroke="#ef4444" stroke-width="4"/>
+            <circle cx="260" cy="36" r="10" fill="#f59e0b"/><text x="260" y="40" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text>
+            <rect x="175" y="95" width="120" height="54" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+            <text x="235" y="116" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">STARTER RELAY</text>
+            <text x="235" y="132" text-anchor="middle" fill="#8b949e" font-size="9">85/86 Coil | 30/87 Load</text>
+            <circle cx="155" cy="122" r="9" fill="#f59e0b"/><text x="155" y="126" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text>
+            <rect x="12" y="102" width="115" height="44" rx="6" fill="#1c232d" stroke="#38bdf8" stroke-width="2"/>
+            <text x="69" y="122" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">BCM/ECM + P/N SW</text>
+            <line x1="127" y1="122" x2="175" y2="122" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="295" y1="122" x2="430" y2="122" stroke="#38bdf8" stroke-width="3"/>
+            <circle cx="362" cy="122" r="10" fill="#f59e0b"/><text x="362" y="126" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text>
+            <rect x="430" y="24" width="130" height="120" rx="6" fill="#161b22" stroke="#e6edf3" stroke-width="2"/>
+            <text x="495" y="65" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="bold">STARTER MOTOR</text>
+            <line x1="495" y1="144" x2="495" y2="182" stroke="#22c55e" stroke-width="4"/>
+            <line x1="59" y1="74" x2="59" y2="182" stroke="#22c55e" stroke-width="4"/>
+            <line x1="59" y1="182" x2="495" y2="182" stroke="#22c55e" stroke-width="4"/>
+            <text x="280" y="196" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">ENGINE BLOCK GND STRAP (&lt;0.3V Drop)</text>
+          </svg>`
+      },
+      can_bus: {
+        title: "OBD-II DLC & High-Speed CAN Bus (ISO 11898)",
+        testPoints: [
+          "TP1 (Key-Off Ohms Pin 6 to Pin 14): Expect 60 Ω (two 120 Ω terminators in parallel).",
+          "TP2 (Key-On CAN-H Pin 6 to Gnd): 2.5V Recessive -> 3.5V Dominant (Avg ~2.65V).",
+          "TP3 (Key-On CAN-L Pin 14 to Gnd): 2.5V Recessive -> 1.5V Dominant (Sum ≈ 5.0V)."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 205" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="38" width="100" height="110" rx="6" fill="#1c232d" stroke="#f59e0b" stroke-width="2"/>
+            <text x="64" y="65" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">OBD-II DLC</text>
+            <text x="64" y="88" text-anchor="middle" fill="#eab308" font-size="10">Pin 6: CAN-H</text>
+            <text x="64" y="112" text-anchor="middle" fill="#22c55e" font-size="10">Pin 14: CAN-L</text>
+            <line x1="114" y1="84" x2="540" y2="84" stroke="#eab308" stroke-width="3"/>
+            <line x1="114" y1="108" x2="540" y2="108" stroke="#22c55e" stroke-width="3"/>
+            <circle cx="155" cy="96" r="11" fill="#f59e0b"/><text x="155" y="100" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text>
+            <rect x="195" y="25" width="70" height="40" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="230" y="45" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">ECM</text>
+            <text x="230" y="58" text-anchor="middle" fill="#fde68a" font-size="9">120 Ω</text>
+            <line x1="230" y1="65" x2="230" y2="108" stroke="#8b949e" stroke-width="2"/>
+            <rect x="300" y="132" width="80" height="42" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="340" y="152" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">TCM / ABS</text>
+            <line x1="340" y1="84" x2="340" y2="132" stroke="#8b949e" stroke-width="2"/>
+            <rect x="420" y="25" width="85" height="40" rx="5" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="462" y="45" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">BCM / GWM</text>
+            <text x="462" y="58" text-anchor="middle" fill="#fde68a" font-size="9">120 Ω</text>
+            <line x1="462" y1="65" x2="462" y2="108" stroke="#8b949e" stroke-width="2"/>
+            <circle cx="545" cy="84" r="9" fill="#f59e0b"/><text x="545" y="88" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text>
+            <circle cx="545" cy="108" r="9" fill="#f59e0b"/><text x="545" y="112" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text>
+          </svg>`
+      },
+      parasitic: {
+        title: "Non-Intrusive Parasitic Draw & Fuse Voltage-Drop Test",
+        testPoints: [
+          "TP1 (Battery Neg Amp Clamp): Zeroed DC clamp; sleep target ≤50 mA after 30–45 min.",
+          "TP2 (Fuse Test Pads — 200 mV DC): Probe across fuse top pads WITHOUT pulling fuses.",
+          "TP3 (Alternator B+ Unfused Check): Clamp B+ lead to rule out leaking rectifier diode."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 195" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="45" width="96" height="64" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+            <text x="64" y="72" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">BATTERY</text>
+            <line x1="112" y1="62" x2="230" y2="62" stroke="#ef4444" stroke-width="3"/>
+            <rect x="230" y="34" width="130" height="58" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+            <text x="295" y="57" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">FUSE BOX PADS</text>
+            <circle cx="295" cy="30" r="10" fill="#f59e0b"/><text x="295" y="34" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text>
+            <line x1="360" y1="62" x2="475" y2="62" stroke="#38bdf8" stroke-width="2.5"/>
+            <rect x="475" y="38" width="130" height="50" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="540" y="60" text-anchor="middle" fill="#bae6fd" font-size="10" font-weight="bold">SLEEPING MODULES</text>
+            <line x1="150" y1="62" x2="150" y2="145" stroke="#ef4444" stroke-width="2"/>
+            <line x1="150" y1="145" x2="230" y2="145" stroke="#ef4444" stroke-width="2"/>
+            <rect x="230" y="122" width="130" height="44" rx="6" fill="#161b22" stroke="#e6edf3" stroke-width="2"/>
+            <text x="295" y="143" text-anchor="middle" fill="#e6edf3" font-size="10" font-weight="bold">UNFUSED: ALT / STARTER</text>
+            <circle cx="190" cy="145" r="10" fill="#f59e0b"/><text x="190" y="149" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text>
+            <line x1="64" y1="109" x2="64" y2="165" stroke="#22c55e" stroke-width="3"/>
+            <circle cx="64" cy="136" r="10" fill="#f59e0b"/><text x="64" y="140" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text>
+            <text x="115" y="170" fill="#86efac" font-size="10" font-weight="bold">Neg Clamp ≤50 mA</text>
+          </svg>`
+      },
+      misfire: {
+        title: "Coil-on-Plug (COP) & Fuel Injector Control Circuit",
+        testPoints: [
+          "TP1 (COP / Injector Common B+): Battery voltage KOEO & running (<0.2V drop from Batt+).",
+          "TP2 (ECM Trigger / Driver): Scope COP primary amp ramp (0–8A) or Injector peak-and-hold.",
+          "TP3 (Sensor / Gnd): Check shared ignition ground & vacuum/MAF input."
+        ],
+        svg: `
+          <svg viewBox="0 0 640 195" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="34" width="105" height="50" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+            <text x="66" y="57" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="bold">IGN / INJ FUSE</text>
+            <line x1="119" y1="59" x2="235" y2="59" stroke="#ef4444" stroke-width="3"/>
+            <circle cx="175" cy="59" r="10" fill="#f59e0b"/><text x="175" y="63" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP1</text>
+            <rect x="235" y="25" width="145" height="68" rx="6" fill="#161b22" stroke="#38bdf8" stroke-width="2"/>
+            <text x="307" y="49" text-anchor="middle" fill="#bae6fd" font-size="11" font-weight="bold">IGNITION COIL / INJ</text>
+            <line x1="380" y1="59" x2="480" y2="115" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="430" cy="87" r="10" fill="#f59e0b"/><text x="430" y="91" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP2</text>
+            <rect x="480" y="90" width="135" height="60" rx="6" fill="#1c232d" stroke="#e6edf3" stroke-width="2"/>
+            <text x="547" y="116" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="bold">ECM DRIVERS</text>
+            <line x1="307" y1="93" x2="307" y2="155" stroke="#22c55e" stroke-width="3"/>
+            <circle cx="307" cy="128" r="10" fill="#f59e0b"/><text x="307" y="132" text-anchor="middle" fill="#000" font-size="9" font-weight="bold">TP3</text>
+            <text x="307" y="172" text-anchor="middle" fill="#86efac" font-size="10" font-weight="bold">COIL GROUND (&lt;0.1V Drop)</text>
+          </svg>`
+      }
+    };
+    WIRING_SCHEMATICS.fuel_trim = WIRING_SCHEMATICS.misfire;
+    WIRING_SCHEMATICS.overheat = WIRING_SCHEMATICS.crank_nostart;
+    WIRING_SCHEMATICS.hv_isolation = WIRING_SCHEMATICS.can_bus;
+
+    function renderWiringSection(treeKey) {
+      const key = WIRING_SCHEMATICS[treeKey] ? treeKey : "crank_nostart";
+      const sch = WIRING_SCHEMATICS[key];
+      const tabs = [
+        ["crank_nostart", "Fuel/Sync/Ign"],
+        ["no_crank", "Starter/Relay"],
+        ["can_bus", "CAN Network"],
+        ["parasitic", "Draw Test"],
+        ["misfire", "Coil/Injector"]
+      ];
+      $("wiringTabBar").innerHTML = tabs.map(([k, lbl]) =>
+        `<span class="pill ${k === key ? "active" : ""}" onclick="renderWiringSection('${k}')">${lbl}</span>`
+      ).join("");
+
+      const oemSearch = `https://www.google.com/search?q=${encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${sch.title} wiring diagram pinout`)}`;
+      const gndSearch = `https://www.google.com/search?q=${encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ground locations splice diagram`)}`;
+
+      $("wiringBox").innerHTML = `
+        <div class="muted" style="margin-bottom:6px;"><strong>${esc(sch.title)}</strong></div>
+        <div class="svg-wrap">${sch.svg}</div>
+        <div style="margin-bottom:10px;">
+          ${sch.testPoints.map(tp => `<div class="muted" style="margin-bottom:3px;">&bull; ${esc(tp)}</div>`).join("")}
+        </div>
+        <div class="alert" style="margin-bottom:0;">
+          <strong>Need Exact OEM Wire Colors?</strong><br/>
+          <a href="${oemSearch}" target="_blank">Search Exact ${esc(activeCase.make)} Diagram</a> &bull;
+          <a href="${gndSearch}" target="_blank">Ground Locations</a> &bull;
+          <a href="https://charm.li/" target="_blank">Operation CHARM (Free OEM 1982–2013)</a>
+        </div>`;
     }
 
-    function resetToIntake() {
-      $("diagView").classList.add("hidden");
-      $("btnNewConcern").classList.add("hidden");
-      $("intakeView").classList.remove("hidden");
-    }
-
-    function extractKeywords(concern) {
-      const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not"]);
-      return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
-    }
-
-    function matchConcernTree(concern) {
-      const c = concern.toLowerCase();
-      if (/(no\s*crank|won'?t\s*crank|doesn'?t\s*crank|click.*no\s*start|starter)/.test(c) && !/crank.*no\s*start|cranks.*no\s*start/.test(c)) return "no_crank";
-      if (/(crank.*no\s*start|cranks.*won'?t\s*start|turns\s*over.*no\s*start|extended\s*crank|hard\s*start|no\s*start)/.test(c)) return "crank_nostart";
-      if (/(no\s*comm|u01\d\d|bus\s*off|network|can\s*bus)/.test(c)) return "can_bus";
-      if (/(parasitic|battery\s*dead|drain|overnight|draw|keeps\s*dying)/.test(c)) return "parasitic";
-      if (/(misfire|rough\s*idle|shake|stumble|p030\d|hesitat)/.test(c)) return "misfire";
-      if (/(hv|high\s*voltage|isolation|won'?t\s*ready|p0a\d\d|hybrid|ev\s)/.test(c)) return "hv_isolation";
-      if (/(overheat|hot|coolant|p0128|p0217)/.test(c)) return "overheat";
-      if (/(lean|rich|p0171|p0174|p0172|p0175|fuel\s*trim|stall)/.test(c)) return "fuel_trim";
-      return "crank_nostart";
-    }
-
-    // ====== GUIDED TREES ======
     const TREES = {
       crank_nostart: {
+        label: "Crank / No-Start",
+        related: ["fuel_trim", "misfire", "can_bus", "no_crank"],
         suspects: [
           { id: "ckp", name: "CKP / CMP Sync or Immobilizer Inhibit", score: 25, test: "Check scan RPM PID while cranking" },
           { id: "fuel", name: "Fuel Pump / FPDM / Rail Pressure Loss", score: 30, test: "Check fuel rail pressure KOEO & crank" },
@@ -395,44 +912,35 @@
         nodes: {
           cns_1: {
             question: "Crank 3–5s with scan tool connected: Do you see 150–300 RPM AND Security/Immobilizer disarmed?",
-            tool: "Scan Tool (RPM PID + Security Light)",
-            spec: "150–300 RPM steady; Security light not flashing",
-            passLabel: "Yes (Good RPM & Immo OK)",
-            failLabel: "No (0 RPM or Immo Flashing)",
-            passEffects: { ckp: -20, fuel: +10, ign: +10 },
-            failEffects: { ckp: +65, fuel: -20, ign: -20 },
+            tool: "Scan Tool (RPM PID + Security Light)", spec: "150–300 RPM steady; Security light not flashing",
+            passLabel: "Yes (Good RPM & Immo OK)", failLabel: "No (0 RPM or Immo Flashing)",
+            passEffects: { ckp: -20, fuel: +10, ign: +10 }, failEffects: { ckp: +65, fuel: -20, ign: -20 },
             passNext: "cns_2", failNext: "cns_ckp"
           },
           cns_ckp: {
             question: "Check CKP 5V/12V power, ground, and signal wire while cranking. Is CKP signal toggling cleanly?",
-            tool: "Lab Scope / DVOM",
-            spec: "Hall: 0–5/12V square wave | VR: >1.5V AC p-p",
+            tool: "Lab Scope / DVOM", spec: "Hall: 0–5/12V square wave | VR: >1.5V AC p-p",
             passLabel: "Yes (Signal Good)", failLabel: "No (Missing Signal/Power)",
             passEffects: { ckp: +20 }, failEffects: { ckp: +30 },
             passNext: "cns_2", failNext: "end_ckp"
           },
           cns_2: {
             question: "Listen to cranking sound (or relative compression): Does engine have strong, even compression pulses?",
-            tool: "Amp Clamp / Compression Gauge / Ear",
-            spec: "Even humps; no fast free-spinning cadence",
+            tool: "Amp Clamp / Compression Gauge / Ear", spec: "Even humps; no fast free-spinning cadence",
             passLabel: "Yes (Even Compression)", failLabel: "No (Fast Spin / Uneven)",
-            passEffects: { mech: -15, fuel: +10, ign: +10 },
-            failEffects: { mech: +75, fuel: -20, ign: -15 },
+            passEffects: { mech: -15, fuel: +10, ign: +10 }, failEffects: { mech: +75, fuel: -20, ign: -15 },
             passNext: "cns_3", failNext: "end_mech"
           },
           cns_3: {
             question: "Verify fuel rail pressure (PFI: 40–65 psi; GDI LP: 50–75 & HP >300 psi) AND verify injector pulse while cranking.",
-            tool: "Fuel Gauge / Scan FRP + Noid/Scope",
-            spec: "Pressure builds to spec AND injectors pulse",
+            tool: "Fuel Gauge / Scan FRP + Noid/Scope", spec: "Pressure builds to spec AND injectors pulse",
             passLabel: "Yes (Pressure & Pulse OK)", failLabel: "No (Low Pressure / No Pulse)",
-            passEffects: { fuel: -25, ign: +35, flood: +20 },
-            failEffects: { fuel: +65, ign: -15 },
+            passEffects: { fuel: -25, ign: +35, flood: +20 }, failEffects: { fuel: +65, ign: -15 },
             passNext: "cns_4", failNext: "end_fuel"
           },
           cns_4: {
             question: "Check ignition coil B+ during crank (>10.5V), ground, and spark/trigger pulse.",
-            tool: "kV Tester / Scope / Test Light",
-            spec: "Crisp trigger + strong spark",
+            tool: "kV Tester / Scope / Test Light", spec: "Crisp trigger + strong spark",
             passLabel: "Yes (Spark Confirmed)", failLabel: "No (Missing Spark/Power)",
             passEffects: { ign: -20, flood: +75 }, failEffects: { ign: +65 },
             passNext: "end_flood", failNext: "end_ign"
@@ -445,6 +953,8 @@
         }
       },
       no_crank: {
+        label: "No-Crank / Starter",
+        related: ["can_bus", "crank_nostart", "parasitic"],
         suspects: [
           { id: "batt", name: "Weak Battery / Bad Terminals", score: 35, test: "Check battery voltage under START" },
           { id: "inh", name: "Start Inhibit (P/N Switch, Brake/Clutch, Immo)", score: 30, test: "Check P/N PID & relay 85/86" },
@@ -481,6 +991,8 @@
         }
       },
       can_bus: {
+        label: "CAN Bus / No-Comm",
+        related: ["no_crank", "crank_nostart", "parasitic"],
         suspects: [
           { id: "term", name: "Open CAN Backbone / Missing Terminator", score: 30, test: "Key-Off Ohms Pin 6–14 (expect 60 Ω)" },
           { id: "short", name: "CAN Shorted to Voltage/Ground/Together", score: 30, test: "Key-On V_CANH + V_CANL ≈ 5.0V" },
@@ -517,6 +1029,8 @@
         }
       },
       parasitic: {
+        label: "Parasitic Draw",
+        related: ["can_bus", "no_crank"],
         suspects: [
           { id: "fuse", name: "Active Load on Fused Module / Relay", score: 45, test: "Probe fuse pads mV DC (do not pull fuses)" },
           { id: "wake", name: "Bus Keep-Awake (Ajar Switch / Telematics)", score: 35, test: "Scope CAN/LIN after 45m sleep" },
@@ -533,7 +1047,7 @@
           },
           p_2: {
             question: "Without pulling fuses, probe fuse test pads on 200 mV DC scale. Did any fuse read >0.2 mV?",
-            tool: "DVOM (mV DC)", spec: "0.0 mV = off; >0.2 mV = active current (use Calculator -> Fuse Draw)",
+            tool: "DVOM (mV DC)", spec: "0.0 mV = off; >0.2 mV = active current (use Calculators -> Fuse Draw)",
             passLabel: "Yes (Found Live Fuse)", failLabel: "No (All Fuses 0.0 mV)",
             passEffects: { fuse: +45, unfused: -20 }, failEffects: { unfused: +75, fuse: -40 },
             passNext: "p_3", failNext: "end_unfused"
@@ -552,6 +1066,8 @@
         }
       },
       misfire: {
+        label: "Misfire / Rough Idle",
+        related: ["fuel_trim", "crank_nostart", "overheat"],
         suspects: [
           { id: "ign", name: "Ignition Coil / Boot / Spark Plug", score: 35, test: "Swap coil & plug to different cylinders" },
           { id: "fuel", name: "Fuel Injector / Driver Control", score: 25, test: "Injector balance & fuel trims" },
@@ -588,6 +1104,8 @@
         }
       },
       fuel_trim: {
+        label: "Fuel Trims / Stall",
+        related: ["misfire", "crank_nostart", "overheat"],
         suspects: [
           { id: "vac", name: "Unmetered Air / Vacuum / PCV Leak", score: 35, test: "Smoke test + Idle vs Load trim" },
           { id: "maf", name: "Skewed / Dirty MAF Sensor", score: 25, test: "Run Calculators -> VE % / MAF at WOT" },
@@ -616,6 +1134,8 @@
         }
       },
       overheat: {
+        label: "Overheating / Coolant",
+        related: ["misfire", "fuel_trim"],
         suspects: [
           { id: "fan", name: "Cooling Fan / Relay / PWM Module", score: 35, test: "Bi-directional scan fan command" },
           { id: "flow", name: "Thermostat / Air Pocket / Water Pump", score: 35, test: "IR gun upper vs lower rad hose" },
@@ -644,6 +1164,8 @@
         }
       },
       hv_isolation: {
+        label: "EV / HV Isolation",
+        related: ["can_bus", "no_crank"],
         suspects: [
           { id: "aux", name: "Weak 12V Aux Battery or HVIL Open", score: 35, test: "Check 12V ≥12.4V & HVIL DTCs" },
           { id: "comp", name: "External HV Component Leak (A/C / PTC)", score: 40, test: "500V insulation test external branches" },
@@ -675,20 +1197,53 @@
     let activeTreeKey = "crank_nostart";
     let activeNodeKey = "cns_1";
 
-    // ====== INVESTIGATION ENGINE (RUNS DIRECTLY FROM BROWSER) ======
-    async function startInvestigation() {
-      const year = $("inYear").value.trim();
-      const make = $("inMake").value.trim();
-      const model = $("inModel").value.trim();
-      const engine = $("inEngine").value.trim();
-      const concern = $("inConcern").value.trim();
+    function loadKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || "{}"); } catch { return {}; } }
+    function saveKeys() {
+      localStorage.setItem(KEYS_STORE, JSON.stringify({ tavily: $("keyTavily").value.trim(), gemini: $("keyGemini").value.trim() }));
+      alert("Keys saved locally on your phone."); $("settingsView").classList.add("hidden");
+    }
+    function loadFixes() { try { return JSON.parse(localStorage.getItem(FIXES_STORE) || "[]"); } catch { return []; } }
+    function toggleSection(id) { $(id).classList.toggle("hidden"); }
+    function showToolTab(paneId, btn) {
+      document.querySelectorAll(".tool-pane").forEach(p => p.classList.add("hidden"));
+      document.querySelectorAll(".subtabs button").forEach(b => b.classList.remove("active"));
+      $(paneId).classList.remove("hidden"); btn.classList.add("active");
+    }
+    function fillSample(y, mk, md, eng, con) {
+      $("inYear").value = y; $("inMake").value = mk; $("inModel").value = md;
+      $("inEngine").value = eng; $("inConcern").value = con;
+      updateMakeLogo(mk);
+    }
+    function resetToIntake() {
+      $("diagView").classList.add("hidden"); $("btnNewConcern").classList.add("hidden"); $("intakeView").classList.remove("hidden");
+    }
+    function extractKeywords(concern) {
+      const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
+      return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
+    }
+    function matchConcernTree(concern) {
+      const c = concern.toLowerCase();
+      if (/(no\s*crank|won'?t\s*crank|doesn'?t\s*crank|click.*no\s*start|starter)/.test(c) && !/crank.*no\s*start|cranks.*no\s*start/.test(c)) return "no_crank";
+      if (/(crank.*no\s*start|cranks.*won'?t\s*start|turns\s*over.*no\s*start|extended\s*crank|hard\s*start|no\s*start)/.test(c)) return "crank_nostart";
+      if (/(no\s*comm|u01\d\d|bus\s*off|network|can\s*bus)/.test(c)) return "can_bus";
+      if (/(parasitic|battery\s*dead|drain|overnight|draw|keeps\s*dying)/.test(c)) return "parasitic";
+      if (/(misfire|rough\s*idle|shake|stumble|p030\d|hesitat)/.test(c)) return "misfire";
+      if (/(hv|high\s*voltage|isolation|won'?t\s*ready|p0a\d\d|hybrid|ev\s)/.test(c)) return "hv_isolation";
+      if (/(overheat|hot|coolant|p0128|p0217)/.test(c)) return "overheat";
+      if (/(lean|rich|p0171|p0174|p0172|p0175|fuel\s*trim|stall)/.test(c)) return "fuel_trim";
+      return "crank_nostart";
+    }
 
-      if (!year || !make || !model || !concern) {
-        return alert("Please enter Year, Make, Model, and Concern.");
-      }
+    async function startInvestigation(preserveHistory = false) {
+      const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
+            model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
+            concern = $("inConcern").value.trim();
+
+      if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
+      updateMakeLogo(make);
 
       activeCase = { year, make, model, engine, concern };
-      qaHistory = [];
+      if (!preserveHistory) qaHistory = [];
       useAiMode = false;
       currentAiQuestion = null;
 
@@ -699,14 +1254,13 @@
       $("activeVehBanner").textContent = `${year} ${make} ${model} ${engine ? "(" + engine + ")" : ""}`;
       $("activeConcernBanner").textContent = `Concern: "${concern}"`;
       $("webResultsBox").textContent = "Searching web for common concerns...";
-      $("nhtsaComplaintsBox").textContent = "Querying live NHTSA safety & complaint records...";
+      $("nhtsaComplaintsBox").textContent = "Loading & structuring NHTSA field reports...";
 
       const keywords = extractKeywords(concern);
       const y = encodeURIComponent(year), mk = encodeURIComponent(make), md = encodeURIComponent(model);
       const searchQuery = `${year} ${make} ${model} ${engine} ${concern} common fix OR TSB`.replace(/\s+/g, " ").trim();
       const keys = loadKeys();
 
-      // Run NHTSA + Tavily Web Search in parallel
       const [recallsRes, complaintsRes, modelsRes, tavilyRes] = await Promise.allSettled([
         fetch(`https://api.nhtsa.gov/recalls/recallsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
         fetch(`https://api.nhtsa.gov/complaints/complaintsByVehicle?make=${mk}&model=${md}&modelYear=${y}`).then(r => r.json()),
@@ -721,51 +1275,37 @@
       ]);
 
       const recalls = recallsRes.status === "fulfilled" ? (recallsRes.value.results || []) : [];
-      const complaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
+      allNhtsaComplaints = complaintsRes.status === "fulfilled" ? (complaintsRes.value.results || []) : [];
       const suggestedModels = modelsRes.status === "fulfilled" ? (modelsRes.value.results || []).map(m => m.model) : [];
       const webResults = tavilyRes.status === "fulfilled" ? (tavilyRes.value.results || []) : [];
 
-      // Filter NHTSA complaints by keywords
-      const scored = complaints.map(c => {
+      allNhtsaComplaints = allNhtsaComplaints.map(c => {
         const hay = `${c.components || ""} ${c.summary || ""}`.toLowerCase();
         let score = 0;
         keywords.forEach(k => { if (hay.includes(k)) score++; });
         return { ...c, _score: score };
-      });
-      const matchingComplaints = scored.filter(c => !keywords.length || c._score > 0).sort((a, b) => b._score - a._score).slice(0, 12);
+      }).sort((a, b) => b._score - a._score);
 
-      const compCounts = {};
-      complaints.forEach(c => { const n = (c.components || "GENERAL").trim(); compCounts[n] = (compCounts[n] || 0) + 1; });
-      const topComponents = Object.entries(compCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([component, count]) => ({ component, count }));
-
-      // Model mismatch pills
-      if (complaints.length === 0 && suggestedModels.length) {
+      if (allNhtsaComplaints.length === 0 && suggestedModels.length) {
         $("modelFixHints").innerHTML = `Try exact NHTSA model: ` + suggestedModels.slice(0, 7)
-          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation();">${esc(m)}</span>`).join("");
+          .map(m => `<span class="pill" onclick="$('inModel').value='${esc(m)}'; startInvestigation(${preserveHistory});">${esc(m)}</span>`).join("");
       } else {
         $("modelFixHints").innerHTML = "";
       }
 
-      // Render Web Findings
       const gLink = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
       const tsbLink = `https://www.google.com/search?q=${encodeURIComponent(`${year} ${make} ${model} ${engine} TSB ${keywords.slice(0, 4).join(" ")}`)}`;
       let webHtml = `<div class="alert"><a href="${gLink}" target="_blank">Google Forums/Fixes</a> &bull; <a href="${tsbLink}" target="_blank">Search TSBs</a></div>`;
       if (webResults.length) {
         webHtml += webResults.map(r => `<div class="item"><a href="${esc(r.url)}" target="_blank"><strong>${esc(r.title)}</strong></a><div class="muted" style="margin-top:3px;">${esc(r.content)}</div></div>`).join("");
       } else {
-        webHtml += `<div class="muted">Live web snippets unavailable right now (hourly keyless cap or offline)—use the direct search links above or add a free Tavily key in &#9881;.</div>`;
+        webHtml += `<div class="muted">Live snippets unavailable right now—use the direct search links above or add a free Tavily key in &#9881;.</div>`;
       }
       $("webResultsBox").innerHTML = webHtml;
 
-      // Render NHTSA
-      $("nhtsaTopComp").innerHTML = topComponents.length
-        ? `<div class="muted">${complaints.length} NHTSA complaints. Top areas:</div>` + topComponents.map(c => `<span class="tag" style="margin:2px;">${esc(c.component)} (${c.count})</span>`).join("")
-        : "";
-      $("nhtsaComplaintsBox").innerHTML = matchingComplaints.length
-        ? matchingComplaints.slice(0, 5).map(c => `<div class="item"><strong>${esc(c.components || "GENERAL")}</strong> <span class="muted">${esc(c.dateComplaintFiled || "")}</span><div style="margin-top:3px;">${esc(c.summary)}</div></div>`).join("")
-        : `<div class="muted">No NHTSA complaints matched those exact keywords.</div>`;
+      activeComplaintFilter = "MATCHED";
+      renderStructuredComplaints(keywords);
 
-      // Render Saved Phone Fixes + Recalls
       const savedFixes = loadFixes().filter(f =>
         f.make.toLowerCase() === make.toLowerCase() &&
         f.model.toLowerCase().includes(model.toLowerCase()) &&
@@ -776,137 +1316,176 @@
         : `<div class="muted">No saved fixes on your phone for this vehicle yet.</div>`;
 
       $("recallsBox").innerHTML = recalls.length
-        ? recalls.map(r => `<div class="item"><strong>Recall ${esc(r.NHTSACampaignNumber)} (${esc(r.Component)}):</strong> ${esc(r.Summary)}</div>`).join("")
+        ? recalls.map(r => `<div class="item"><strong>Recall ${esc(r.NHTSACampaignNumber)} (${esc(r.Component)}):</strong> ${esc(formatSentenceCase(r.Summary))}</div>`).join("")
         : `<div class="muted">0 NHTSA recalls found.</div>`;
 
-      // Start AI mode if Gemini key exists, otherwise Local Guided Tree
+      const targetTree = matchConcernTree(concern);
+      renderWiringSection(targetTree);
+
       if (keys.gemini) {
-        const ok = await initGeminiSession(keys.gemini, webResults, matchingComplaints);
+        const matched = allNhtsaComplaints.filter(c => c._score > 0).slice(0, 4);
+        const ok = await initGeminiSession(keys.gemini, webResults, matched, targetTree);
         if (ok) { buildStory(); return; }
       }
       useAiMode = false;
       $("diagModeTag").textContent = "GUIDED TREE MODE";
-      initLocalTree(matchConcernTree(concern));
+      initLocalTree(targetTree);
       buildStory();
     }
 
-    // ====== OPTIONAL GEMINI AI NARROWING ======
-    async function callGemini(apiKey, promptText) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
-        })
+    function addRelatedConcern() {
+      const extra = $("relatedConcernInput").value.trim();
+      if (!extra) return;
+      $("inConcern").value = `${activeCase.concern} | ${extra}`;
+      $("relatedConcernInput").value = "";
+      $("addConcernBar").classList.add("hidden");
+      qaHistory.push({ question: "Added Related Concern / Symptom", outcome: extra, measurement: "" });
+      startInvestigation(true);
+    }
+
+    function formatSentenceCase(txt) {
+      if (!txt) return "";
+      return txt.toLowerCase()
+        .replace(/(^\s*\w|[.!?]\s+\w)/g, c => c.toUpperCase())
+        .replace(/\b(dtc|ecm|pcm|bcm|tcm|abs|vin|cel|mil|obd|ac|a\/c|suv|4wd|awd)\b/gi, m => m.toUpperCase());
+    }
+    function highlightTerms(safeText, keywords) {
+      if (!keywords.length) return safeText;
+      const re = new RegExp(`\\b(${keywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\w*`, "gi");
+      return safeText.replace(re, m => `<mark>${m}</mark>`);
+    }
+    function setComplaintFilter(filterVal) {
+      activeComplaintFilter = filterVal;
+      renderStructuredComplaints(extractKeywords(activeCase.concern));
+    }
+    function renderStructuredComplaints(keywords) {
+      const total = allNhtsaComplaints.length;
+      $("nhtsaCountTag").textContent = `${total} REPORTS`;
+      if (!total) {
+        $("nhtsaFilterBar").innerHTML = "";
+        $("nhtsaComplaintsBox").innerHTML = `<div class="muted">0 NHTSA complaints found for "${esc(activeCase.model)}". Check model pills at top if shown.</div>`;
+        return;
+      }
+
+      const compCounts = {};
+      allNhtsaComplaints.forEach(c => {
+        const comp = (c.components || "GENERAL").split(",")[0].trim();
+        compCounts[comp] = (compCounts[comp] || 0) + 1;
       });
-      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-      const data = await res.json();
-      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      return JSON.parse(raw);
+      const topComps = Object.entries(compCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const matchedCount = allNhtsaComplaints.filter(c => c._score > 0).length;
+
+      $("nhtsaFilterBar").innerHTML = `
+        <span class="pill ${activeComplaintFilter === "MATCHED" ? "active" : ""}" onclick="setComplaintFilter('MATCHED')">Matches Concern (${matchedCount})</span>
+        <span class="pill ${activeComplaintFilter === "ALL" ? "active" : ""}" onclick="setComplaintFilter('ALL')">All (${total})</span>
+        ${topComps.map(([cmp, cnt]) => `<span class="pill ${activeComplaintFilter === cmp ? "active" : ""}" onclick="setComplaintFilter('${esc(cmp)}')">${esc(cmp)} (${cnt})</span>`).join("")}
+      `;
+
+      let list = allNhtsaComplaints;
+      if (activeComplaintFilter === "MATCHED") list = matchedCount ? allNhtsaComplaints.filter(c => c._score > 0) : allNhtsaComplaints;
+      else if (activeComplaintFilter !== "ALL") list = allNhtsaComplaints.filter(c => (c.components || "").toUpperCase().includes(activeComplaintFilter.toUpperCase()));
+
+      $("nhtsaComplaintsBox").innerHTML = list.slice(0, 8).map(c => {
+        const raw = c.summary || "";
+        const nice = formatSentenceCase(raw);
+        const miMatch = raw.match(/(\d{1,3}(?:,\d{3})+|\d{4,6})\s*miles?/i);
+        const miles = miMatch ? `${miMatch[1]} mi` : "";
+        const stallFlag = /\b(stall|shut off|died|no start|lost power)\b/i.test(raw);
+        const sentences = nice.split(/(?<=[.!?])\s+/);
+        const preview = highlightTerms(esc(sentences.slice(0, 2).join(" ")), keywords);
+        const hasMore = sentences.length > 2;
+
+        return `
+          <div class="complaint-card">
+            <div class="complaint-head">
+              <div>
+                <span class="tag">${esc((c.components || "GENERAL").split(",")[0])}</span>
+                ${miles ? `<span class="tag ok">${esc(miles)}</span>` : ""}
+                ${stallFlag ? `<span class="tag warn">STALL / NO-START</span>` : ""}
+                ${c.fire === "Y" ? `<span class="tag danger">FIRE</span>` : ""}
+                ${c.crash === "Y" ? `<span class="tag danger">CRASH</span>` : ""}
+              </div>
+              <span class="muted">${esc(c.dateComplaintFiled || "")}</span>
+            </div>
+            <div class="complaint-body">
+              ${preview}
+              ${hasMore ? `<details><summary>Read full NHTSA report</summary><div style="margin-top:6px;">${highlightTerms(esc(nice), keywords)}</div></details>` : ""}
+            </div>
+          </div>`;
+      }).join("") || `<div class="muted">No complaints in this filter.</div>`;
     }
 
-    async function initGeminiSession(apiKey, webResults, nhtsaList) {
-      $("diagModeTag").textContent = "GEMINI AI + WEB";
-      $("questionBox").innerHTML = `<div class="muted">AI analyzing web findings &amp; generating first pinpoint question...</div>`;
-      try {
-        const webTxt = webResults.map(r => `- ${r.title}: ${r.content}`).join("\n");
-        const nhtsaTxt = nhtsaList.slice(0, 4).map(c => `- [${c.components}] ${c.summary}`).join("\n");
-        const prompt = `You are a Master Automotive Diagnostic Technician guiding a skilled tech.
-Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
-Concern: ${activeCase.concern}
-Web Findings:\n${webTxt || "None"}\nNHTSA Reports:\n${nhtsaTxt || "None"}
-
-Return strict JSON ONLY:
-{
-  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
-  "nextQuestion": {
-    "question": "Specific diagnostic question/test to narrow causes",
-    "tool": "Scan Tool / DVOM / Lab Scope / Fuel Gauge",
-    "spec": "Expected good spec",
-    "passLabel": "Yes / Pass",
-    "failLabel": "No / Fail"
-  }
-}`;
-        const parsed = await callGemini(apiKey, prompt);
-        useAiMode = true;
-        rankedCauses = parsed.rankedCauses || [];
-        currentAiQuestion = parsed.nextQuestion;
-        renderAiQuestion();
-        renderRankedCauses();
-        return true;
-      } catch (e) {
-        console.warn("Gemini fallback to local tree:", e);
-        return false;
-      }
-    }
-
-    function renderAiQuestion() {
-      const q = currentAiQuestion;
-      $("questionBox").innerHTML = `
-        <div class="step-box">
-          <div class="tag" style="margin-bottom:6px;">Tool: ${esc(q.tool || "DVOM / Scan Tool")}</div>
-          <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">${esc(q.question)}</div>
-          <div class="alert"><strong>Expected Spec:</strong> ${esc(q.spec || "See OEM spec")}</div>
-          <div class="field"><label>Measured Reading (Optional)</label><input id="stepMeas" placeholder="e.g. 210 RPM, 58 psi, 0.12V..." /></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="good" style="flex:1;" onclick="answerAi('${esc(q.passLabel || "Yes / Pass")}')">${esc(q.passLabel || "Yes / Pass")}</button>
-            <button class="bad" style="flex:1;" onclick="answerAi('${esc(q.failLabel || "No / Fail")}')">${esc(q.failLabel || "No / Fail")}</button>
-          </div>
-        </div>`;
-    }
-
-    async function answerAi(outcome) {
-      const meas = ($("stepMeas")?.value || "").trim();
-      qaHistory.push({ question: currentAiQuestion.question, outcome, measurement: meas });
-      renderQaHistory();
-      buildStory();
-      $("questionBox").innerHTML = `<div class="muted">Updating possibilities &amp; next test...</div>`;
-
-      try {
-        const keys = loadKeys();
-        const histTxt = qaHistory.map((q, i) => `Step ${i + 1}: ${q.question}\nResult: ${q.outcome} ${q.measurement ? "(" + q.measurement + ")" : ""}`).join("\n");
-        const prompt = `Master Auto Tech narrowing a fault.
-Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
-Concern: ${activeCase.concern}
-Tests Done:\n${histTxt}
-
-Return JSON ONLY:
-{
-  "resolved": boolean,
-  "conclusion": "string (if resolved)",
-  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
-  "nextQuestion": { "question": "string", "tool": "string", "spec": "string", "passLabel": "Yes / Pass", "failLabel": "No / Fail" }
-}`;
-        const parsed = await callGemini(keys.gemini, prompt);
-        rankedCauses = parsed.rankedCauses || rankedCauses;
-        renderRankedCauses();
-        if (parsed.resolved) {
-          $("questionBox").innerHTML = `<div class="alert ok"><strong>Diagnosis Narrowed</strong><br/>${esc(parsed.conclusion)}</div>`;
-        } else {
-          currentAiQuestion = parsed.nextQuestion;
-          renderAiQuestion();
-        }
-      } catch (e) {
-        $("questionBox").innerHTML = `<div class="alert danger">AI error (${esc(e.message)}). Switching to local tree.</div>`;
-        initLocalTree(matchConcernTree(activeCase.concern));
-      }
-    }
-
-    // ====== LOCAL TREE ENGINE ======
     function initLocalTree(treeKey) {
       activeTreeKey = TREES[treeKey] ? treeKey : "crank_nostart";
       activeNodeKey = TREES[activeTreeKey].start;
       rankedCauses = TREES[activeTreeKey].suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
+      renderWiringSection(activeTreeKey);
       renderLocalQuestion();
       renderRankedCauses();
+      renderVideosAndLocations(activeTreeKey);
+    }
+
+    function renderAnswerControls(passLabel, failLabel, mode) {
+      const passCall = mode === "ai" ? `answerAi('${esc(passLabel)}')` : `answerLocal('PASS')`;
+      const failCall = mode === "ai" ? `answerAi('${esc(failLabel)}')` : `answerLocal('FAIL')`;
+      const customCall = mode === "ai" ? `answerAiCustom()` : `answerLocalCustom()`;
+
+      return `
+        <div class="field"><label>Measured Reading (Optional)</label><input id="stepMeas" placeholder="e.g. 220 RPM, 56 psi, 0.09V drop..." /></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="good" style="flex:1;" onclick="${passCall}">${esc(passLabel)}</button>
+          <button class="bad" style="flex:1;" onclick="${failCall}">${esc(failLabel)}</button>
+        </div>
+        <div class="alt-answer-box">
+          <label style="font-size:0.72rem; color:var(--muted); text-transform:uppercase; display:block; margin-bottom:4px;">Answer Differently (If Option Not Listed)</label>
+          <div style="margin-bottom:6px;">
+            <span class="pill" onclick="$('customAns').value='Intermittent — passes right now'">Intermittent</span>
+            <span class="pill" onclick="$('customAns').value='Cannot access / missing tool'">Can't Access</span>
+            <span class="pill" onclick="$('customAns').value='Found wiring/connector damage instead'">Found Different Fault</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input id="customAns" style="flex:1; min-width:180px;" placeholder="Type what you actually observed..." />
+            <button class="info sm" onclick="${customCall}">Submit &amp; Continue</button>
+          </div>
+        </div>`;
+    }
+
+    function renderContinuePanel() {
+      const relatedKeys = TREES[activeTreeKey]?.related || ["crank_nostart", "fuel_trim", "can_bus", "misfire"];
+      return `
+        <div class="step-box" style="margin-top:10px; border-color:var(--amber);">
+          <strong style="color:var(--amber);">Problem Not Solved Yet? Continue Diagnosis</strong>
+          <div class="muted" style="margin:4px 0 8px;">Jump to a related system tree while keeping your test log, or add another symptom:</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            ${relatedKeys.map(k => `<button class="sm info" onclick="switchTreeContinue('${k}')">Try ${esc(TREES[k].label)} &rarr;</button>`).join("")}
+            <button class="sm" onclick="initLocalTree('${activeTreeKey}')">Restart Current Tree</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input id="contConcern" style="flex:1; min-width:180px;" placeholder="Or type new symptom/DTC found..." />
+            <button class="primary sm" onclick="continueWithNewConcern()">Search &amp; Continue</button>
+          </div>
+        </div>`;
+    }
+
+    function switchTreeContinue(newKey) {
+      qaHistory.push({ question: `Continued from ${TREES[activeTreeKey].label}`, outcome: `Switched to ${TREES[newKey].label} tree`, measurement: "" });
+      renderQaHistory();
+      initLocalTree(newKey);
+      buildStory();
+    }
+
+    function continueWithNewConcern() {
+      const txt = ($("contConcern")?.value || "").trim();
+      if (!txt) return;
+      $("inConcern").value = `${activeCase.concern} | ${txt}`;
+      qaHistory.push({ question: "Added New Symptom During Diagnosis", outcome: txt, measurement: "" });
+      startInvestigation(true);
     }
 
     function renderLocalQuestion() {
       const node = TREES[activeTreeKey].nodes[activeNodeKey];
       if (node.terminal) {
-        $("questionBox").innerHTML = `<div class="alert ok"><strong>Diagnosis Narrowed</strong><br/>${esc(node.conclusion)}</div><button class="sm" onclick="initLocalTree('${activeTreeKey}')">Restart Tree</button>`;
+        $("questionBox").innerHTML = `<div class="alert ok"><strong>Tree Conclusion:</strong><br/>${esc(node.conclusion)}</div>${renderContinuePanel()}`;
         return;
       }
       $("questionBox").innerHTML = `
@@ -914,11 +1493,7 @@ Return JSON ONLY:
           <div class="tag" style="margin-bottom:6px;">Tool: ${esc(node.tool)}</div>
           <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">${esc(node.question)}</div>
           <div class="alert"><strong>Expected Spec:</strong> ${esc(node.spec)}</div>
-          <div class="field"><label>Measured Reading (Optional)</label><input id="stepMeas" placeholder="e.g. 220 RPM, 56 psi, 0.09V..." /></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="good" style="flex:1;" onclick="answerLocal('PASS')">${esc(node.passLabel)}</button>
-            <button class="bad" style="flex:1;" onclick="answerLocal('FAIL')">${esc(node.failLabel)}</button>
-          </div>
+          ${renderAnswerControls(node.passLabel, node.failLabel, "local")}
         </div>`;
     }
 
@@ -937,8 +1512,120 @@ Return JSON ONLY:
       activeNodeKey = outcome === "PASS" ? node.passNext : node.failNext;
       renderLocalQuestion();
       renderRankedCauses();
+      renderVideosAndLocations(activeTreeKey);
       renderQaHistory();
       buildStory();
+    }
+
+    function answerLocalCustom() {
+      const custom = ($("customAns")?.value || "").trim();
+      const meas = ($("stepMeas")?.value || "").trim();
+      if (!custom) return alert("Type your observation in the Answer Differently box.");
+      const node = TREES[activeTreeKey].nodes[activeNodeKey];
+      qaHistory.push({ question: node.question, outcome: `Custom: ${custom}`, measurement: meas });
+      renderQaHistory();
+      buildStory();
+      const nextKey = node.failNext && !TREES[activeTreeKey].nodes[node.failNext]?.terminal ? node.failNext : node.passNext;
+      activeNodeKey = nextKey;
+      renderLocalQuestion();
+    }
+
+    async function callGemini(apiKey, promptText) {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = await res.json();
+      return JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text);
+    }
+
+    async function initGeminiSession(apiKey, webResults, nhtsaList, treeKey) {
+      $("diagModeTag").textContent = "GEMINI AI + WEB";
+      $("questionBox").innerHTML = `<div class="muted">AI analyzing web findings &amp; generating pinpoint question...</div>`;
+      try {
+        const webTxt = webResults.map(r => `- ${r.title}: ${r.content}`).join("\n");
+        const nhtsaTxt = nhtsaList.map(c => `- [${c.components}] ${c.summary}`).join("\n");
+        const prompt = `Master Automotive Diagnostic Tech guiding a skilled tech.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
+Concern: ${activeCase.concern}
+Web Findings:\n${webTxt || "None"}\nNHTSA Reports:\n${nhtsaTxt || "None"}
+Return strict JSON ONLY:
+{
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
+  "nextQuestion": { "question": "string", "tool": "string", "spec": "string", "passLabel": "Yes / Pass", "failLabel": "No / Fail" }
+}`;
+        const parsed = await callGemini(apiKey, prompt);
+        useAiMode = true;
+        activeTreeKey = treeKey;
+        rankedCauses = parsed.rankedCauses || [];
+        currentAiQuestion = parsed.nextQuestion;
+        renderAiQuestion();
+        renderRankedCauses();
+        renderVideosAndLocations(activeTreeKey);
+        return true;
+      } catch (e) {
+        console.warn("Gemini fallback:", e);
+        return false;
+      }
+    }
+
+    function renderAiQuestion() {
+      const q = currentAiQuestion;
+      $("questionBox").innerHTML = `
+        <div class="step-box">
+          <div class="tag" style="margin-bottom:6px;">Tool: ${esc(q.tool || "DVOM / Scan Tool")}</div>
+          <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">${esc(q.question)}</div>
+          <div class="alert"><strong>Expected Spec:</strong> ${esc(q.spec || "See OEM spec")}</div>
+          ${renderAnswerControls(q.passLabel || "Yes / Pass", q.failLabel || "No / Fail", "ai")}
+        </div>`;
+    }
+
+    function answerAiCustom() {
+      const custom = ($("customAns")?.value || "").trim();
+      if (!custom) return alert("Type your observation in the Answer Differently box.");
+      answerAi(`Custom observation: ${custom}`);
+    }
+
+    async function answerAi(outcome) {
+      const meas = ($("stepMeas")?.value || "").trim();
+      qaHistory.push({ question: currentAiQuestion.question, outcome, measurement: meas });
+      renderQaHistory();
+      buildStory();
+      $("questionBox").innerHTML = `<div class="muted">Analyzing answer &amp; updating possibilities...</div>`;
+
+      try {
+        const keys = loadKeys();
+        const histTxt = qaHistory.map((q, i) => `Step ${i + 1}: ${q.question}\nResult: ${q.outcome} ${q.measurement ? "(" + q.measurement + ")" : ""}`).join("\n");
+        const prompt = `Master Auto Tech narrowing a fault.
+Vehicle: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}
+Concern: ${activeCase.concern}
+Tests Done:\n${histTxt}
+Return JSON ONLY:
+{
+  "resolved": boolean,
+  "conclusion": "string (if resolved)",
+  "rankedCauses": [{ "cause": "string", "confidence": 0-100, "why": "string" }],
+  "nextQuestion": { "question": "string", "tool": "string", "spec": "string", "passLabel": "Yes / Pass", "failLabel": "No / Fail" }
+}`;
+        const parsed = await callGemini(keys.gemini, prompt);
+        rankedCauses = parsed.rankedCauses || rankedCauses;
+        renderRankedCauses();
+        renderVideosAndLocations(activeTreeKey);
+        if (parsed.resolved) {
+          $("questionBox").innerHTML = `<div class="alert ok"><strong>Diagnosis Narrowed</strong><br/>${esc(parsed.conclusion)}</div>${renderContinuePanel()}`;
+        } else {
+          currentAiQuestion = parsed.nextQuestion;
+          renderAiQuestion();
+        }
+      } catch (e) {
+        $("questionBox").innerHTML = `<div class="alert danger">AI error (${esc(e.message)}). Continuing with local tree.</div>`;
+        initLocalTree(matchConcernTree(activeCase.concern));
+      }
     }
 
     function renderRankedCauses() {
@@ -962,7 +1649,6 @@ Return JSON ONLY:
         </div>`).join("");
     }
 
-    // ====== 3-C STORY & LOCAL FIX MEMORY ======
     function buildStory() {
       const lines = [
         `VEHICLE: ${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine}`,
@@ -974,15 +1660,9 @@ Return JSON ONLY:
       lines.push(`CORRECTION: ${$("roCorrection").value.trim() || "[Enter repair & verification]"}`);
       $("roStory").value = lines.join("\n");
     }
-
-    function copyStory() {
-      buildStory();
-      navigator.clipboard.writeText($("roStory").value).then(() => alert("3-C Story copied."));
-    }
-
+    function copyStory() { buildStory(); navigator.clipboard.writeText($("roStory").value).then(() => alert("3-C Story copied.")); }
     function saveFixToPhone() {
-      const cause = $("roCause").value.trim();
-      const testSpec = $("roCorrection").value.trim();
+      const cause = $("roCause").value.trim(), testSpec = $("roCorrection").value.trim();
       if (!cause) return alert("Enter Verified Root Cause first.");
       const fixes = loadFixes();
       fixes.unshift({ ...activeCase, cause, testSpec, date: new Date().toLocaleDateString() });
@@ -990,7 +1670,6 @@ Return JSON ONLY:
       alert("Saved to your phone's fix database!");
     }
 
-    // ====== BAY CALCULATORS ======
     const FUSE_RES_MOHM = {
       MINI:   { "2": 55.6, "3": 33.75, "5": 17.75, "7.5": 10.85, "10": 7.50, "15": 4.80, "20": 3.40, "25": 2.60, "30": 2.05 },
       ATO:    { "2": 53.5, "3": 31.1, "5": 17.85, "7.5": 10.91, "10": 7.70, "15": 4.80, "20": 3.38, "25": 2.52, "30": 1.97, "40": 1.44 },
@@ -1047,7 +1726,6 @@ Return JSON ONLY:
     ];
     $("scopeBody").innerHTML = SCOPE_ROWS.map(r => `<tr><td><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
 
-    // Init saved keys & calculators
     const savedK = loadKeys();
     $("keyTavily").value = savedK.tavily || "";
     $("keyGemini").value = savedK.gemini || "";
