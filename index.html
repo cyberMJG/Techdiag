@@ -7,82 +7,21 @@
   <title>TechDiag Pro — Guided Automotive Diagnostics</title>
   <style>
     :root {
-      --bg: #07090e;
-      --panel: rgba(16, 20, 28, 0.94);
-      --panel-alt: #181d27;
-      --border: #3a1d24;
-      --accent: #ff2a43;
-      --accent-dark: #991b1b;
-      --accent-glow: rgba(255, 42, 67, 0.25);
-      --text: #eef2f6;
-      --muted: #94a3b8;
+      --bg: #0d1117;
+      --panel: rgba(22, 27, 34, 0.94);
+      --panel-alt: #1c232d;
+      --border: #2c3544;
+      --text: #e6edf3;
+      --muted: #8b949e;
       --amber: #f59e0b;
       --cyan: #38bdf8;
       --green: #22c55e;
-      --red: #ff3b4e;
-      --btn-text: #ffffff;
+      --red: #ef4444;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-
-    /* THEME 1: CYBER-HUD RED (Tactical Grid + Glowing Red Corner Brackets + Chamfers) */
-    body.theme-cyber {
-      --bg: #06080c;
-      --panel: rgba(13, 17, 24, 0.94);
-      --panel-alt: #171b24;
-      --border: rgba(255, 42, 67, 0.35);
-      --accent: #ff2a43;
-      --accent-glow: rgba(255, 42, 67, 0.28);
-      --amber: #ff4757;
-      background-color: var(--bg);
-      background-image:
-        linear-gradient(rgba(255, 42, 67, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 42, 67, 0.05) 1px, transparent 1px);
-      background-size: 28px 28px;
-    }
-
-    /* THEME 2: SHOP CARBON & CRIMSON (Carbon Fiber Weave + Metallic Steel/Red Frames) */
-    body.theme-carbon {
-      --bg: #0b0b0e;
-      --panel: rgba(22, 22, 26, 0.95);
-      --panel-alt: #24242b;
-      --border: #3f3f4a;
-      --accent: #dc2626;
-      --accent-glow: rgba(220, 38, 38, 0.28);
-      --amber: #ef4444;
-      background-color: #0b0b0e;
-      background-image:
-        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 6px),
-        repeating-linear-gradient(-45deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 6px);
-    }
-
-    /* THEME 3: DUAL-CORE TELEMETRY (Neon Red + Electric Cyan + Scanlines) */
-    body.theme-dual {
-      --bg: #050a12;
-      --panel: rgba(11, 18, 30, 0.93);
-      --panel-alt: #132033;
-      --border: rgba(56, 189, 248, 0.3);
-      --accent: #ff2e54;
-      --accent-glow: rgba(56, 189, 248, 0.22);
-      --amber: #ff3860;
-      background-color: #050a12;
-      background-image: repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 4px);
-    }
-
-    /* THEME 4: STEALTH SUPERCAR DASH (Matte Graphite + Sleek Ruby Hairline Glow) */
-    body.theme-stealth {
-      --bg: #0b0c10;
-      --panel: rgba(19, 20, 26, 0.95);
-      --panel-alt: #1c1e26;
-      --border: rgba(225, 29, 72, 0.42);
-      --accent: #e11d48;
-      --accent-glow: rgba(225, 29, 72, 0.2);
-      --amber: #fb7185;
-      background: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.14), transparent 55%), #0b0c10;
-    }
-
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.45; min-height: 100vh; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh; }
 
     #makeWatermark {
       position: fixed;
@@ -99,9 +38,8 @@
 
     header, .container { position: relative; z-index: 1; }
     header {
-      background: rgba(8, 10, 15, 0.95);
-      border-bottom: 2px solid var(--accent);
-      box-shadow: 0 2px 18px var(--accent-glow);
+      background: rgba(9, 13, 19, 0.96);
+      border-bottom: 1px solid var(--border);
       padding: 10px 14px;
       display: flex;
       flex-wrap: wrap;
@@ -111,113 +49,46 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(6px);
     }
     .brand { display: flex; align-items: center; gap: 8px; }
-    .badge {
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 0.72rem;
-      padding: 5px 9px;
-      letter-spacing: 0.06em;
-      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-    }
-    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
+    .badge { background: var(--amber); color: #090d13; font-weight: 800; font-size: 0.72rem; padding: 4px 7px; border-radius: 4px; }
+    .brand h1 { margin: 0; font-size: 1rem; }
 
     input, select, textarea, button { font-family: inherit; font-size: 16px; }
     input, select, textarea {
-      background: #080b10;
+      background: #0b0f15;
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 10px 12px;
       width: 100%;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-glow);
-    }
+    input:focus, select:focus, textarea:focus { outline: 1px solid var(--cyan); border-color: var(--cyan); }
 
     button {
       background: var(--panel-alt);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 10px 14px;
       cursor: pointer;
-      font-weight: 700;
+      font-weight: 600;
       font-size: 0.92rem;
-      transition: 0.15s ease;
     }
-    button:hover { border-color: var(--accent); }
-    button.primary {
-      background: linear-gradient(135deg, var(--accent), #9f1239);
-      color: var(--btn-text);
-      border: 1px solid var(--accent);
-      box-shadow: 0 0 14px var(--accent-glow);
-    }
-    body.theme-cyber button.primary,
-    body.theme-dual button.primary {
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-      border-radius: 0;
-    }
-    button.good { background: rgba(34, 197, 94, 0.16); border: 2px solid var(--green); color: #86efac; }
-    button.bad { background: rgba(255, 42, 67, 0.18); border: 2px solid var(--red); color: #fecaca; }
-    button.info { background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: #bae6fd; }
+    button:hover { border-color: var(--cyan); }
+    button.primary { background: var(--amber); color: #090d13; border-color: var(--amber); }
+    button.good { background: rgba(34, 197, 94, 0.18); border: 2px solid var(--green); color: #86efac; }
+    button.bad { background: rgba(239, 68, 68, 0.18); border: 2px solid var(--red); color: #fca5a5; }
+    button.info { background: rgba(56, 189, 248, 0.15); border-color: var(--cyan); color: #bae6fd; }
     button.sm { padding: 7px 10px; font-size: 0.82rem; }
+    button.xs { padding: 4px 7px; font-size: 0.74rem; border-radius: 5px; }
 
     .container { max-width: 1240px; margin: 0 auto; padding: 12px; }
     .hidden { display: none !important; }
 
     .intake-wrap { max-width: 680px; margin: 18px auto; }
-
-    /* FUTURISTIC HUD FRAMES ON ALL CARDS */
-    .card {
-      background-color: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 12px;
-      backdrop-filter: blur(4px);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(255, 42, 67, 0.03);
-      /* 4-corner glowing futuristic HUD reticles */
-      background-image:
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent));
-      background-repeat: no-repeat;
-      background-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px;
-      background-position: top left, top left, top right, top right, bottom left, bottom left, bottom right, bottom right;
-    }
-
-    body.theme-carbon .card {
-      border-top: 3px solid var(--accent);
-      background-size: 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px;
-    }
-    body.theme-dual .card {
-      background-image:
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--cyan), var(--cyan)),
-        linear-gradient(var(--cyan), var(--cyan)),
-        linear-gradient(var(--cyan), var(--cyan)),
-        linear-gradient(var(--cyan), var(--cyan)),
-        linear-gradient(var(--accent), var(--accent)),
-        linear-gradient(var(--accent), var(--accent));
-    }
-    body.theme-stealth .card {
-      border-radius: 12px;
-      background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.5), 0 0 12px rgba(225, 29, 72, 0.08);
-    }
-
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; backdrop-filter: blur(4px); }
     .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     details.collapsible { padding: 0; overflow: hidden; }
@@ -232,49 +103,58 @@
       font-weight: 700;
       font-size: 0.96rem;
       user-select: none;
+      flex-wrap: wrap;
     }
     details.collapsible > summary.collapse-head::-webkit-details-marker { display: none; }
     .collapse-title { display: flex; align-items: center; gap: 8px; }
-    .chev { color: var(--accent); font-size: 0.82rem; transition: transform 0.2s ease; display: inline-block; }
+    .chev { color: var(--amber); font-size: 0.82rem; transition: transform 0.2s ease; display: inline-block; }
     details.collapsible[open] > summary .chev { transform: rotate(90deg); }
-    details.collapsible[open] > summary { border-bottom: 1px solid var(--border); background: rgba(255, 42, 67, 0.07); }
+    details.collapsible[open] > summary { border-bottom: 1px solid var(--border); background: rgba(28, 35, 45, 0.45); }
     .collapse-body { padding: 14px; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 12px; }
+    /* Movable & Adjustable Layout Edit Mode */
+    .layout-controls { display: none; align-items: center; gap: 4px; flex-wrap: wrap; }
+    body.edit-layout .layout-controls { display: inline-flex; }
+    body.edit-layout details.collapsible { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+    body.edit-layout .tab-tag-right { display: none; }
+    details.tab-user-hidden { display: none; }
+    body.edit-layout details.tab-user-hidden { display: block; opacity: 0.45; border-style: dashed; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 12px; align-items: start; }
     .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
     @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
 
     .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
 
-    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #080b10; color: var(--cyan); display: inline-block; }
-    .tag.warn { color: #fecaca; border-color: rgba(255, 42, 67, 0.55); background: rgba(255, 42, 67, 0.14); }
-    .tag.danger { color: #fca5a5; border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.16); }
+    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #0b0f15; color: var(--cyan); display: inline-block; }
+    .tag.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); }
+    .tag.danger { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); }
     .tag.ok { color: #86efac; border-color: rgba(34,197,94,0.45); }
 
-    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.8rem; background: #080b10; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; text-decoration: none; }
-    .pill.active { border-color: var(--accent); color: #fecaca; background: rgba(255, 42, 67, 0.16); }
-    .pill.yt { border-color: rgba(255,42,67,0.6); color: #fecaca; background: rgba(255,42,67,0.14); }
+    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.8rem; background: #0b0f15; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; text-decoration: none; }
+    .pill.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.1); }
+    .pill.yt { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.12); }
 
-    .alert { padding: 10px 12px; border-radius: 6px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
-    .alert.warn { border-left-color: var(--accent); background: rgba(255, 42, 67, 0.1); }
-    .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+    .alert { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
+    .alert.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
     .alert.ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
 
     .ai-insight {
       padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 42, 67, 0.45);
-      background: rgba(255, 42, 67, 0.08);
+      border-radius: 8px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.08);
       margin-bottom: 10px;
       font-size: 0.88rem;
     }
 
     .step-card {
-      background: #080b10;
+      background: #0b0f15;
       border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
+      border-left: 4px solid var(--amber);
       border-radius: 8px;
       padding: 14px;
       margin-bottom: 10px;
@@ -282,7 +162,7 @@
     .step-list { margin: 8px 0 10px 18px; padding: 0; }
     .step-list li { margin-bottom: 6px; font-size: 0.94rem; }
     .step-log-row {
-      background: #080b10;
+      background: #0b0f15;
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 8px 10px;
@@ -290,26 +170,26 @@
       font-size: 0.84rem;
     }
 
-    .cause-bar-bg { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .cause-bar-bg { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
     .progress { height: 6px; background: #1e2633; border-radius: 4px; overflow: hidden; margin: 6px 0; }
-    .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), #f59e0b); transition: width 0.25s ease; }
+    .progress > div { height: 100%; background: var(--amber); transition: width 0.25s ease; }
 
-    .complaint-card { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 9px; }
+    .complaint-card { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 9px; }
     .complaint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #1e2633; }
     .complaint-body { font-size: 0.87rem; color: #d0d7de; }
-    .complaint-body mark { background: rgba(255,42,67,0.32); color: #fecaca; padding: 0 3px; border-radius: 3px; }
+    .complaint-body mark { background: rgba(245,158,11,0.28); color: #fde68a; padding: 0 3px; border-radius: 3px; }
     details.report-more summary { cursor: pointer; color: var(--cyan); font-size: 0.8rem; margin-top: 6px; }
 
-    .svg-wrap { background: #070a0f; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
+    .svg-wrap { background: #090d13; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
     .svg-wrap svg { width: 100%; min-width: 310px; height: auto; display: block; }
 
-    .item { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+    .item { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
     .muted { color: var(--muted); font-size: 0.84rem; }
     .mono { font-family: var(--mono); }
     a { color: var(--cyan); }
 
     .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .subtabs button.active { border-color: var(--accent); color: #fecaca; background: rgba(255,42,67,0.16); }
+    .subtabs button.active { border-color: var(--amber); color: var(--amber); }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; display: block; overflow-x: auto; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
@@ -322,19 +202,6 @@
       opacity: 0.75;
       margin-top: 14px;
       letter-spacing: 0.03em;
-    }
-    .theme-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: #080b10;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-top: 12px;
-      font-size: 0.8rem;
     }
     .photo-preview {
       max-height: 110px;
@@ -366,14 +233,13 @@
       box-shadow: 0 12px 40px rgba(0,0,0,0.6);
     }
     .ss-head { border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-bottom: 10px; }
-    .ss-block { margin-bottom: 10px; padding: 8px 10px; background: #f3f4f6; border-radius: 6px; border-left: 4px solid #dc2626; }
+    .ss-block { margin-bottom: 10px; padding: 8px 10px; background: #f3f4f6; border-radius: 6px; border-left: 4px solid #d97706; }
     .ss-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #4b5563; letter-spacing: 0.04em; }
     .ss-val { font-size: 0.92rem; margin-top: 2px; white-space: pre-wrap; }
   </style>
 </head>
-<body class="theme-cyber">
+<body>
   <div id="makeWatermark" aria-hidden="true"></div>
-  <audio id="bgMusic" loop preload="auto" playsinline></audio>
 
   <header>
     <div class="brand">
@@ -382,27 +248,13 @@
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btnNewConcern" class="sm hidden" onclick="resetToIntake()">&larr; New</button>
-      <button class="sm" onclick="toggleSection('themePickerView')">&#127912; Theme</button>
+      <button id="btnLayoutTop" class="sm hidden" onclick="toggleLayoutMode()">&#8644; Layout</button>
       <button class="sm info" onclick="toggleSection('toolsView')">Calculators</button>
       <button class="sm" onclick="toggleSection('settingsView')">&#128274; PIN</button>
     </div>
   </header>
 
   <div class="container">
-    <!-- LIVE FUTURISTIC THEME PICKER -->
-    <section id="themePickerView" class="card hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h2 style="margin:0;">Choose Futuristic Red Style</h2>
-        <button class="sm" onclick="toggleSection('themePickerView')">Done</button>
-      </div>
-      <div class="grid-2">
-        <button id="btn-theme-cyber" class="sm" onclick="setTheme('theme-cyber')">1. Cyber-HUD Red (Tech Grid + Brackets)</button>
-        <button id="btn-theme-carbon" class="sm" onclick="setTheme('theme-carbon')">2. Shop Carbon &amp; Crimson (Tool Tablet)</button>
-        <button id="btn-theme-dual" class="sm" onclick="setTheme('theme-dual')">3. Dual-Core Telemetry (Red + Cyan HUD)</button>
-        <button id="btn-theme-stealth" class="sm" onclick="setTheme('theme-stealth')">4. Stealth Supercar Dash (Matte Ruby Glow)</button>
-      </div>
-    </section>
-
     <!-- SHOP PIN & SETTINGS -->
     <section id="settingsView" class="card hidden">
       <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY v2</span></h2>
@@ -506,7 +358,7 @@
     <!-- VIEW 0: WELCOME LANDING PAGE -->
     <section id="welcomeView" class="intake-wrap">
       <div class="card" style="text-align:center; padding:24px 18px;">
-        <div class="tag warn" style="margin-bottom:10px;">SYS::MASTER TECHNICIAN WORKBENCH</div>
+        <div class="tag warn" style="margin-bottom:10px;">MASTER TECHNICIAN WORKBENCH</div>
         <h2 style="justify-content:center; font-size:1.45rem; margin-bottom:6px;">Welcome to TechDiag Pro</h2>
         <p class="muted" style="margin-top:0;">
           Step-by-step pinpoint diagnostics, VIN &amp; DTC photo recognition, live NHTSA field intelligence, wiring &amp; location schematics, torque/fluid specs, and 3-C repair reporting.
@@ -519,18 +371,6 @@
 
         <button class="primary" style="width:100%; padding:14px; font-size:1rem;" onclick="enterWorkbench()">Enter Diagnostic Workbench &rarr;</button>
 
-        <div id="themeBar" class="theme-bar" style="text-align:left;">
-          <div>
-            <div>&#127925; <strong>Intro Audio</strong></div>
-            <div id="audioStatus" class="muted" style="font-size:0.75rem;">Checking for intro.mp3...</div>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-            <button id="btnAudioToggle" class="sm info" onclick="toggleIntroAudio()">&#9654; Play</button>
-            <button class="sm" onclick="$('localSongInput').click()">&#128193; Pick File</button>
-            <input id="localSongInput" type="file" accept="audio/*" class="hidden" onchange="handleLocalSongPick(event)" />
-          </div>
-        </div>
-
         <div class="fine-print">Designed by Big Daddy Matty.</div>
       </div>
     </section>
@@ -538,9 +378,9 @@
     <!-- VIEW 1: VEHICLE & CONCERN ENTRY -->
     <section id="intakeView" class="intake-wrap hidden">
       <div class="card">
-        <h2>Vehicle &amp; Concern Entry <span class="tag warn">VIN + DTC PHOTO</span></h2>
+        <h2>Vehicle &amp; Concern Entry <span class="tag">VIN + DTC PHOTO</span></h2>
 
-        <div class="field" style="background:#080b10; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:12px;">
+        <div class="field" style="background:#0b0f15; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
             <label style="margin:0;">Quick VIN Decode (Optional — Auto-Fills Vehicle)</label>
             <button type="button" class="sm info" onclick="$('intakeVinPhotoInput').click()">&#128247; Photo VIN</button>
@@ -601,6 +441,20 @@
 
     <!-- VIEW 2: ACTIVE GUIDED DIAGNOSIS -->
     <section id="diagView" class="hidden">
+      <!-- Layout Customization Banner (Shown only in Edit Layout Mode) -->
+      <div id="layoutBanner" class="alert warn hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong>Customize Tab Layout (Auto-Saved):</strong>
+            Tap <strong>&#9650;/&#9660;</strong> to reorder, <strong>&#8644;</strong> to swap column, <strong>&#128204;</strong> to set Open/Collapsed on start, or <strong>&#128065;</strong> to hide/show.
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="sm" onclick="resetLayout()">Reset Default</button>
+            <button class="primary sm" onclick="toggleLayoutMode()">Done</button>
+          </div>
+        </div>
+      </div>
+
       <div class="card" style="padding:12px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
           <div>
@@ -624,11 +478,11 @@
       </div>
 
       <div class="grid-2">
-        <div>
+        <div id="colLeft">
           <details id="secSteps" class="card collapsible" open>
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Step-by-Step Pinpoint Instructions</span>
-              <span id="diagModeTag" class="tag">CONNECTING AI...</span>
+              <span id="diagModeTag" class="tag tab-tag-right">CONNECTING AI...</span>
             </summary>
             <div class="collapse-body">
               <div id="pinUnlockBox" class="alert warn hidden">
@@ -648,7 +502,7 @@
           <details id="secRanked" class="card collapsible" open>
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Ranked Possibilities</span>
-              <span class="tag warn">LIVE NARROWING</span>
+              <span class="tag tab-tag-right">LIVE NARROWING</span>
             </summary>
             <div class="collapse-body">
               <div id="rankedCausesBox" class="muted"></div>
@@ -658,7 +512,7 @@
           <details id="secStory" class="card collapsible" open>
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Save, Verify &amp; 3-C Story</span>
-              <span class="tag">SIMPLE RO</span>
+              <span class="tag tab-tag-right">SIMPLE RO</span>
             </summary>
             <div class="collapse-body">
               <div class="field"><label>Cause (What Failed)</label><input id="roCause" placeholder="e.g. Corroded FPDM ground G401" oninput="buildStory()" /></div>
@@ -674,11 +528,11 @@
           </details>
         </div>
 
-        <div>
-          <details id="secVin" class="card collapsible start-collapsed">
+        <div id="colRight">
+          <details id="secVin" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Verify VIN (Text or Photo)</span>
-              <span id="tagVin" class="tag">OPTIONAL</span>
+              <span id="tagVin" class="tag tab-tag-right">OPTIONAL</span>
             </summary>
             <div class="collapse-body">
               <p class="muted" style="margin-top:0;">Type the 17-character VIN or snap a photo of the door-jamb / windshield VIN to decode exact engine, trim, and drive type.</p>
@@ -692,10 +546,10 @@
             </div>
           </details>
 
-          <details id="secSpecs" class="card collapsible start-collapsed">
+          <details id="secSpecs" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Torque Specs &amp; Fluid Capacities</span>
-              <span id="tagSpecs" class="tag">SPECS + AI</span>
+              <span id="tagSpecs" class="tag tab-tag-right">SPECS + AI</span>
             </summary>
             <div class="collapse-body">
               <p class="muted" style="margin-top:0;">Tap a category or type a part to pull vehicle-specific torque specs &amp; fluid capacities (always verify critical internal engine torques with OEM service info).</p>
@@ -727,10 +581,10 @@
             </div>
           </details>
 
-          <details id="secExploded" class="card collapsible start-collapsed">
+          <details id="secExploded" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Exploded Views &amp; Part Locations</span>
-              <span id="tagExploded" class="tag">LOCATOR + OEM</span>
+              <span id="tagExploded" class="tag tab-tag-right">LOCATOR + OEM</span>
             </summary>
             <div class="collapse-body">
               <div id="aiLocInsight" class="ai-insight hidden"></div>
@@ -738,10 +592,10 @@
             </div>
           </details>
 
-          <details id="secWiring" class="card collapsible start-collapsed">
+          <details id="secWiring" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Concern Wiring Diagram &amp; Test Points</span>
-              <span id="tagWiring" class="tag">SCHEMATIC</span>
+              <span id="tagWiring" class="tag tab-tag-right">SCHEMATIC</span>
             </summary>
             <div class="collapse-body">
               <div id="aiWiringInsight" class="ai-insight hidden"></div>
@@ -750,10 +604,10 @@
             </div>
           </details>
 
-          <details id="secWeb" class="card collapsible start-collapsed">
+          <details id="secWeb" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Web Findings &amp; TSB Search</span>
-              <span id="tagWeb" class="tag">LIVE WEB</span>
+              <span id="tagWeb" class="tag tab-tag-right">LIVE WEB</span>
             </summary>
             <div class="collapse-body">
               <div id="aiWebInsight" class="ai-insight hidden"></div>
@@ -763,10 +617,10 @@
             </div>
           </details>
 
-          <details id="secComplaints" class="card collapsible start-collapsed">
+          <details id="secComplaints" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Common Field Complaints</span>
-              <span id="nhtsaCountTag" class="tag">NHTSA</span>
+              <span id="nhtsaCountTag" class="tag tab-tag-right">NHTSA</span>
             </summary>
             <div class="collapse-body">
               <div id="aiComplaintInsight" class="ai-insight hidden"></div>
@@ -777,10 +631,10 @@
             </div>
           </details>
 
-          <details id="secRecalls" class="card collapsible start-collapsed">
+          <details id="secRecalls" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Open Recalls</span>
-              <span id="recallsCountTag" class="tag">0 RECALLS</span>
+              <span id="recallsCountTag" class="tag tab-tag-right">0 RECALLS</span>
             </summary>
             <div class="collapse-body">
               <div id="aiRecallInsight" class="ai-insight hidden"></div>
@@ -790,20 +644,20 @@
             </div>
           </details>
 
-          <details id="secYoutube" class="card collapsible start-collapsed">
+          <details id="secYoutube" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Related Repair Videos</span>
-              <span class="tag warn">YOUTUBE</span>
+              <span class="tag tab-tag-right" style="color:#fca5a5; border-color:rgba(239,68,68,0.45);">YOUTUBE</span>
             </summary>
             <div class="collapse-body">
               <div id="youtubeBox" class="muted">Loading related repair videos...</div>
             </div>
           </details>
 
-          <details id="secSavedFixes" class="card collapsible start-collapsed">
+          <details id="secSavedFixes" class="card collapsible">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Your Saved Fixes</span>
-              <span id="savedFixCountTag" class="tag">0 SAVED</span>
+              <span id="savedFixCountTag" class="tag tab-tag-right">0 SAVED</span>
             </summary>
             <div class="collapse-body">
               <div id="aiSavedInsight" class="ai-insight hidden"></div>
@@ -842,21 +696,10 @@
     const PIN_STORE = "techdiag_shop_pin_v1";
     const KEYS_STORE = "techdiag_mobile_keys_v1";
     const FIXES_STORE = "techdiag_mobile_fixes_v1";
-    const THEME_STORE = "techdiag_theme_v1";
+    const LAYOUT_STORE = "techdiag_layout_v1";
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
-
-    // ====== THEME SWITCHER ======
-    function setTheme(themeName) {
-      document.body.className = themeName;
-      localStorage.setItem(THEME_STORE, themeName);
-      ["theme-cyber", "theme-carbon", "theme-dual", "theme-stealth"].forEach(t => {
-        const b = $("btn-" + t);
-        if (b) b.className = t === themeName ? "sm primary" : "sm";
-      });
-    }
-    setTheme(localStorage.getItem(THEME_STORE) || "theme-cyber");
 
     let activeCase = { year: "", make: "", model: "", engine: "", concern: "", vin: "" };
     let activeSpeedMode = "fast";
@@ -872,101 +715,197 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiAction = null;
 
-    let introAvailable = false;
-    let introMuted = false;
-    const bgAudio = $("bgMusic");
+    // ====== MOVABLE & ADJUSTABLE TAB LAYOUT ENGINE (SAVED IN LOCALSTORAGE) ======
+    const ALL_TABS = [
+      "secSteps", "secRanked", "secStory",
+      "secVin", "secSpecs", "secExploded", "secWiring",
+      "secWeb", "secComplaints", "secRecalls", "secYoutube", "secSavedFixes"
+    ];
+    const DEFAULT_LAYOUT = {
+      left: ["secSteps", "secRanked", "secStory"],
+      right: ["secVin", "secSpecs", "secExploded", "secWiring", "secWeb", "secComplaints", "secRecalls", "secYoutube", "secSavedFixes"],
+      open: ["secSteps", "secRanked", "secStory"],
+      hidden: []
+    };
 
+    function loadLayout() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LAYOUT_STORE) || "null");
+        if (!raw || !Array.isArray(raw.left) || !Array.isArray(raw.right)) return structuredClone(DEFAULT_LAYOUT);
+        const seen = new Set([...raw.left, ...raw.right]);
+        const left = raw.left.filter(id => ALL_TABS.includes(id));
+        const right = raw.right.filter(id => ALL_TABS.includes(id));
+        ALL_TABS.forEach(id => { if (!seen.has(id)) right.push(id); });
+        return {
+          left,
+          right,
+          open: Array.isArray(raw.open) ? raw.open : [...DEFAULT_LAYOUT.open],
+          hidden: Array.isArray(raw.hidden) ? raw.hidden : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_LAYOUT);
+      }
+    }
+
+    function saveLayout(lay) {
+      localStorage.setItem(LAYOUT_STORE, JSON.stringify(lay));
+    }
+
+    function initLayoutControls() {
+      ALL_TABS.forEach(id => {
+        const det = $(id);
+        if (!det) return;
+        const sum = det.querySelector("summary.collapse-head");
+        if (!sum || sum.querySelector(".layout-controls")) return;
+
+        const ctrl = document.createElement("span");
+        ctrl.className = "layout-controls";
+        ctrl.innerHTML = `
+          <button type="button" class="xs" title="Move Up" onclick="event.preventDefault(); event.stopPropagation(); moveTab('${id}', -1)">&#9650;</button>
+          <button type="button" class="xs" title="Move Down" onclick="event.preventDefault(); event.stopPropagation(); moveTab('${id}', 1)">&#9660;</button>
+          <button type="button" class="xs info" title="Swap Column" onclick="event.preventDefault(); event.stopPropagation(); swapTabCol('${id}')">&#8644;</button>
+          <button type="button" class="xs" id="pinbtn-${id}" title="Default Open/Collapsed" onclick="event.preventDefault(); event.stopPropagation(); toggleDefaultOpen('${id}')">&#128204;</button>
+          <button type="button" class="xs" id="hidebtn-${id}" title="Hide/Show Tab" onclick="event.preventDefault(); event.stopPropagation(); toggleHideTab('${id}')">&#128065;</button>
+        `;
+        sum.appendChild(ctrl);
+
+        // Desktop drag-and-drop support in Edit Layout mode
+        det.setAttribute("draggable", "false");
+        det.addEventListener("dragstart", (e) => {
+          if (!document.body.classList.contains("edit-layout")) { e.preventDefault(); return; }
+          e.dataTransfer.setData("text/plain", id);
+        });
+        det.addEventListener("dragover", (e) => {
+          if (document.body.classList.contains("edit-layout")) e.preventDefault();
+        });
+        det.addEventListener("drop", (e) => {
+          if (!document.body.classList.contains("edit-layout")) return;
+          e.preventDefault();
+          const dragId = e.dataTransfer.getData("text/plain");
+          if (!dragId || dragId === id) return;
+          dropTabBefore(dragId, id);
+        });
+      });
+    }
+
+    function applyLayout(applyOpenState = true) {
+      const lay = loadLayout();
+      const colL = $("colLeft"), colR = $("colRight");
+      lay.left.forEach(id => { if ($(id)) colL.appendChild($(id)); });
+      lay.right.forEach(id => { if ($(id)) colR.appendChild($(id)); });
+
+      ALL_TABS.forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        const isOpen = lay.open.includes(id);
+        const isHid = lay.hidden.includes(id);
+        if (applyOpenState) {
+          if (isOpen) el.setAttribute("open", "");
+          else el.removeAttribute("open");
+        }
+        el.classList.toggle("tab-user-hidden", isHid);
+        const pb = $("pinbtn-" + id);
+        if (pb) {
+          pb.textContent = isOpen ? "📌 Open" : "📌 Closed";
+          pb.className = isOpen ? "xs good" : "xs";
+        }
+        const hb = $("hidebtn-" + id);
+        if (hb) {
+          hb.textContent = isHid ? "Hidden" : "👁";
+          hb.className = isHid ? "xs bad" : "xs";
+        }
+      });
+    }
+
+    function toggleLayoutMode() {
+      const on = document.body.classList.toggle("edit-layout");
+      $("layoutBanner").classList.toggle("hidden", !on);
+      $("btnLayoutTop").classList.toggle("primary", on);
+      ALL_TABS.forEach(id => { if ($(id)) $(id).setAttribute("draggable", on ? "true" : "false"); });
+      applyLayout(false);
+    }
+
+    function moveTab(id, dir) {
+      const lay = loadLayout();
+      let arr = lay.left.includes(id) ? lay.left : lay.right;
+      let other = arr === lay.left ? lay.right : lay.left;
+      const idx = arr.indexOf(id);
+      if (idx === -1) return;
+
+      if (dir === -1) {
+        if (idx > 0) {
+          [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+        } else if (arr === lay.right) {
+          arr.shift();
+          other.push(id);
+        }
+      } else {
+        if (idx < arr.length - 1) {
+          [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+        } else if (arr === lay.left) {
+          arr.pop();
+          other.unshift(id);
+        }
+      }
+      saveLayout(lay);
+      applyLayout(false);
+    }
+
+    function swapTabCol(id) {
+      const lay = loadLayout();
+      if (lay.left.includes(id)) {
+        lay.left = lay.left.filter(x => x !== id);
+        lay.right.unshift(id);
+      } else {
+        lay.right = lay.right.filter(x => x !== id);
+        lay.left.push(id);
+      }
+      saveLayout(lay);
+      applyLayout(false);
+    }
+
+    function dropTabBefore(dragId, targetId) {
+      const lay = loadLayout();
+      lay.left = lay.left.filter(x => x !== dragId);
+      lay.right = lay.right.filter(x => x !== dragId);
+      const targetArr = lay.left.includes(targetId) ? lay.left : lay.right;
+      const idx = targetArr.indexOf(targetId);
+      targetArr.splice(idx, 0, dragId);
+      saveLayout(lay);
+      applyLayout(false);
+    }
+
+    function toggleDefaultOpen(id) {
+      const lay = loadLayout();
+      if (lay.open.includes(id)) {
+        lay.open = lay.open.filter(x => x !== id);
+        $(id)?.removeAttribute("open");
+      } else {
+        lay.open.push(id);
+        $(id)?.setAttribute("open", "");
+      }
+      saveLayout(lay);
+      applyLayout(false);
+    }
+
+    function toggleHideTab(id) {
+      const lay = loadLayout();
+      if (lay.hidden.includes(id)) lay.hidden = lay.hidden.filter(x => x !== id);
+      else lay.hidden.push(id);
+      saveLayout(lay);
+      applyLayout(false);
+    }
+
+    function resetLayout() {
+      saveLayout(structuredClone(DEFAULT_LAYOUT));
+      applyLayout(true);
+    }
+
+    // ====== NAVIGATION & STORAGE ======
     function enterWorkbench() {
       $("welcomeView").classList.add("hidden");
       $("intakeView").classList.remove("hidden");
-      if (introAvailable && !introMuted) tryPlayIntroAudio();
     }
-
-    function setAudioStatus(msg) { if ($("audioStatus")) $("audioStatus").textContent = msg; }
-    function openAudioDb() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open("techdiag_audio_db_v1", 1);
-        req.onupgradeneeded = () => req.result.createObjectStore("tracks");
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function saveLocalAudio(file) {
-      const buf = await file.arrayBuffer();
-      const blob = new Blob([buf], { type: file.type || "audio/mpeg" });
-      const db = await openAudioDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("tracks", "readwrite");
-        tx.objectStore("tracks").put(blob, "intro");
-        tx.oncomplete = () => resolve(blob);
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-    async function loadLocalAudio() {
-      const db = await openAudioDb();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("tracks", "readonly");
-        const req = tx.objectStore("tracks").get("intro");
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function handleLocalSongPick(evt) {
-      const file = evt.target.files?.[0];
-      if (!file) return;
-      const objUrl = URL.createObjectURL(file);
-      introAvailable = true;
-      introMuted = false;
-      bgAudio.src = objUrl;
-      setAudioStatus(`Loaded: ${file.name}`);
-      tryPlayIntroAudio();
-      try { await saveLocalAudio(file); } catch {}
-    }
-    async function initIntroAudio() {
-      try {
-        const res = await fetch("intro.mp3", { method: "HEAD", cache: "no-store" });
-        if (res.ok) {
-          introAvailable = true;
-          bgAudio.src = "intro.mp3";
-          setAudioStatus("intro.mp3 found — tap anywhere or Play");
-          return;
-        }
-      } catch {}
-      try {
-        const blob = await loadLocalAudio();
-        if (blob) {
-          introAvailable = true;
-          bgAudio.src = URL.createObjectURL(blob);
-          setAudioStatus("Saved phone song ready — tap anywhere or Play");
-          return;
-        }
-      } catch {}
-      introAvailable = false;
-      setAudioStatus("No intro.mp3 on GitHub yet — upload intro.mp3 or Pick File");
-    }
-    function tryPlayIntroAudio() {
-      if (!introAvailable || introMuted) return;
-      bgAudio.volume = 0.6;
-      const p = bgAudio.play();
-      if (p && p.then) {
-        p.then(() => { $("btnAudioToggle").innerHTML = "&#9724; Mute"; setAudioStatus("Playing intro audio"); })
-         .catch(() => { $("btnAudioToggle").innerHTML = "&#9654; Play"; setAudioStatus("Tap anywhere or Play to start"); });
-      }
-    }
-    function stopIntroAudio() {
-      if (!bgAudio.paused) bgAudio.pause();
-      if ($("btnAudioToggle")) $("btnAudioToggle").innerHTML = "&#9654; Play";
-    }
-    function toggleIntroAudio() {
-      if (!introAvailable) return alert("No intro.mp3 found in GitHub yet. Tap 'Pick File' to choose a song from your phone, or upload exact lowercase intro.mp3 to GitHub.");
-      if (!bgAudio.paused) { introMuted = true; stopIntroAudio(); setAudioStatus("Muted"); }
-      else { introMuted = false; tryPlayIntroAudio(); }
-    }
-    document.addEventListener("pointerdown", (e) => {
-      if (e.target && e.target.closest && e.target.closest("#themeBar")) return;
-      const onPreDiag = !$("welcomeView").classList.contains("hidden") || !$("intakeView").classList.contains("hidden");
-      if (introAvailable && !introMuted && bgAudio.paused && onPreDiag) tryPlayIntroAudio();
-    });
 
     function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
     function savePinVal(p) { localStorage.setItem(PIN_STORE, p.trim()); $("shopPinSetting").value = p.trim(); }
@@ -998,19 +937,18 @@
       updateMakeLogo(mk);
     }
     function resetToIntake() {
+      if (document.body.classList.contains("edit-layout")) toggleLayoutMode();
       $("diagView").classList.add("hidden");
       $("btnNewConcern").classList.add("hidden");
+      $("btnLayoutTop").classList.add("hidden");
       $("intakeView").classList.remove("hidden");
-      if (!introMuted) tryPlayIntroAudio();
-    }
-    function collapseAllPanels() {
-      document.querySelectorAll("details.start-collapsed").forEach(d => d.removeAttribute("open"));
     }
     function extractKeywords(concern) {
       const stop = new Set(["the","and","but","for","with","that","this","from","have","has","when","then","engine","car","truck","vehicle","will","not","also"]);
       return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
     }
 
+    // ====== IMAGE COMPRESSION + PHOTO SCANNERS ======
     function compressImageToBase64(file, maxW = 1280) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -1211,7 +1149,7 @@ Return STRICT JSON ONLY:
       try {
         decodedVinData = await decodeVinNhtsa(vin);
         $("tagVin").textContent = "VIN DECODED";
-        $("tagVin").className = "tag ok";
+        $("tagVin").className = "tag ok tab-tag-right";
         $("vinDecodeResult").innerHTML = `
           <div class="alert ok">
             <strong>Decoded Exact Specs:</strong><br/>
@@ -1260,12 +1198,12 @@ Return STRICT JSON ONLY:
         }
         if (res.torques?.length) {
           html += `<div style="margin:8px 0 4px;"><strong>Torque Specifications:</strong></div>` +
-            res.torques.map(t => `<div class="item"><strong>${esc(t.fastener)}:</strong> <span class="mono" style="color:var(--accent);">${esc(t.spec)}</span></div>`).join("");
+            res.torques.map(t => `<div class="item"><strong>${esc(t.fastener)}:</strong> <span class="mono" style="color:var(--amber);">${esc(t.spec)}</span></div>`).join("");
         }
         if (res.note) html += `<div class="alert warn" style="margin-bottom:0;">${esc(res.note)}</div>`;
         $("specsAiResult").innerHTML = html || `<div class="muted">No specs returned—try rewording the part.</div>`;
         $("tagSpecs").textContent = "SPECS READY";
-        $("tagSpecs").className = "tag ok";
+        $("tagSpecs").className = "tag ok tab-tag-right";
       } catch (e) {
         const q = encodeURIComponent(`${activeCase.year} ${activeCase.make} ${activeCase.model} ${activeCase.engine} ${cleanTopic} torque spec fluid capacity`);
         $("specsAiResult").innerHTML = `<div class="alert danger">${esc(e.message)} — <a href="https://www.google.com/search?q=${q}" target="_blank">Search Google Specs</a></div>`;
@@ -1698,7 +1636,6 @@ Return STRICT JSON ONLY:
             concern = $("inConcern").value.trim(), vin = $("inVin").value.trim().toUpperCase();
 
       if (!year || !make || !model || !concern) return alert("Please enter Year, Make, Model, and Concern.");
-      stopIntroAudio();
       updateMakeLogo(make);
 
       activeSpeedMode = speedMode;
@@ -1708,11 +1645,11 @@ Return STRICT JSON ONLY:
       if (!preserveSteps) {
         stepHistory = [];
         currentStepObj = null;
-        collapseAllPanels();
+        applyLayout(true);
         clearAiTabInsights();
         $("specsAiResult").innerHTML = "";
         $("tagSpecs").textContent = "SPECS + AI";
-        $("tagSpecs").className = "tag";
+        $("tagSpecs").className = "tag tab-tag-right";
       }
       useAiMode = false;
       pendingAiAction = null;
@@ -1721,6 +1658,7 @@ Return STRICT JSON ONLY:
       $("intakeView").classList.add("hidden");
       $("diagView").classList.remove("hidden");
       $("btnNewConcern").classList.remove("hidden");
+      $("btnLayoutTop").classList.remove("hidden");
       $("pinUnlockBox").classList.add("hidden");
       $("btnUpgradeDeep").classList.toggle("hidden", speedMode === "deep");
 
@@ -1737,7 +1675,7 @@ Return STRICT JSON ONLY:
         String(f.year) === String(year)
       );
       $("savedFixCountTag").textContent = `${matchingSavedFixes.length} SAVED`;
-      $("savedFixCountTag").className = matchingSavedFixes.length ? "tag ok" : "tag";
+      $("savedFixCountTag").className = matchingSavedFixes.length ? "tag ok tab-tag-right" : "tag tab-tag-right";
       $("shopFixesBox").innerHTML = matchingSavedFixes.length
         ? matchingSavedFixes.map(f => `<div class="alert ok"><strong>${esc(f.date || "")} — ${esc(f.cause)}</strong><br/><span class="muted">Symptom: ${esc(f.concern || "")}<br/>Proof: ${esc(f.testSpec)}</span></div>`).join("")
         : `<div class="muted">No saved fixes on your phone for ${esc(year)} ${esc(make)} ${esc(model)} yet.</div>`;
@@ -1812,7 +1750,7 @@ Return STRICT JSON ONLY:
       renderStructuredComplaints(keywords);
 
       $("recallsCountTag").textContent = `${allRecalls.length} RECALLS`;
-      $("recallsCountTag").className = allRecalls.length ? "tag warn" : "tag";
+      $("recallsCountTag").className = allRecalls.length ? "tag warn tab-tag-right" : "tag tab-tag-right";
       $("recallsBox").innerHTML = allRecalls.length
         ? allRecalls.map(r => `
             <div class="item">
@@ -1950,7 +1888,7 @@ Return STRICT JSON ONLY:
         useAiMode = true;
         pendingAiAction = null;
         $("diagModeTag").textContent = mode === "fast" ? "FAST PINPOINT AI" : "DEEP DIVE AI";
-        $("diagModeTag").className = "tag ok";
+        $("diagModeTag").className = "tag ok tab-tag-right";
         $("pinUnlockBox").classList.add("hidden");
 
         rankedCauses = parsed.rankedCauses || rankedCauses;
@@ -2019,7 +1957,7 @@ Return STRICT JSON ONLY:
       $("activeStepBox").innerHTML = `
         <div class="step-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-            <strong style="color:var(--accent);">Step ${stepNum}: ${esc(step.title || "Pinpoint Check")}</strong>
+            <strong style="color:var(--amber);">Step ${stepNum}: ${esc(step.title || "Pinpoint Check")}</strong>
             <span class="tag">${esc(step.tool || "DVOM / Scan Tool")}</span>
           </div>
           <ol class="step-list">${listHtml}</ol>
@@ -2039,30 +1977,21 @@ Return STRICT JSON ONLY:
     function submitStepOutcome(type) {
       const meas = ($("stepMeasInput")?.value || "").trim();
       const label = type === "PASS" ? (currentStepObj?.passLabel || "PASS") : (currentStepObj?.failLabel || "FAIL");
-      if (useAiMode) {
-        runWorkerAiStep(label, meas, activeSpeedMode);
-      } else {
-        advanceLocalStep(type, meas);
-      }
+      if (useAiMode) runWorkerAiStep(label, meas, activeSpeedMode);
+      else advanceLocalStep(type, meas);
     }
 
     function submitCustomStep() {
       const custom = ($("customStepResult")?.value || "").trim();
       const meas = ($("stepMeasInput")?.value || "").trim();
       if (!custom) return alert("Type what you found first.");
-      if (useAiMode) {
-        runWorkerAiStep(custom, meas, activeSpeedMode);
-      } else {
-        advanceLocalStep("CUSTOM", meas ? `${custom} (${meas})` : custom);
-      }
+      if (useAiMode) runWorkerAiStep(custom, meas, activeSpeedMode);
+      else advanceLocalStep("CUSTOM", meas ? `${custom} (${meas})` : custom);
     }
 
     function continueMoreSteps() {
-      if (useAiMode) {
-        runWorkerAiStep("Not resolved yet — continue to next related system check", "", activeSpeedMode);
-      } else {
-        initLocalSteps(activeTreeKey);
-      }
+      if (useAiMode) runWorkerAiStep("Not resolved yet — continue to next related system check", "", activeSpeedMode);
+      else initLocalSteps(activeTreeKey);
     }
 
     function renderCompletedSteps() {
@@ -2102,7 +2031,7 @@ Return STRICT JSON ONLY:
         currentStepObj = tree.steps[nextId];
         renderActiveStep(currentStepObj);
       } else {
-        currentStepObj = { resolved: true, conclusion: "Initial pinpoint checks complete. Review ranked possibilities & collapsed reference tabs." };
+        currentStepObj = { resolved: true, conclusion: "Initial pinpoint checks complete. Review ranked possibilities & reference tabs." };
         renderActiveStep(currentStepObj);
       }
       buildStory();
@@ -2157,7 +2086,7 @@ Return STRICT JSON ONLY:
       const total = allNhtsaComplaints.length;
       const matchedCount = allNhtsaComplaints.filter(c => c._score > 0).length;
       $("nhtsaCountTag").textContent = matchedCount ? `${total} TOTAL • ${matchedCount} MATCH` : `${total} REPORTS`;
-      $("nhtsaCountTag").className = matchedCount ? "tag warn" : "tag";
+      $("nhtsaCountTag").className = matchedCount ? "tag warn tab-tag-right" : "tag tab-tag-right";
 
       if (!total) {
         $("nhtsaFilterBar").innerHTML = "";
@@ -2217,7 +2146,7 @@ Return STRICT JSON ONLY:
         <div class="cause-bar-bg">
           <div style="display:flex; justify-content:space-between; font-weight:600; gap:8px;">
             <span>${esc(c.cause)}</span>
-            <span class="mono" style="color:var(--accent);">${Math.round(c.confidence)}%</span>
+            <span class="mono" style="color:var(--amber);">${Math.round(c.confidence)}%</span>
           </div>
           <div class="progress"><div style="width:${Math.min(100, Math.max(3, c.confidence))}%"></div></div>
           <div class="muted">${esc(c.why || ("Check: " + (c.confirmTest || "")))}</div>
@@ -2353,8 +2282,8 @@ Return STRICT JSON ONLY:
     $("keyTavily").value = loadKeys().tavily || "";
     populateFuseRatings();
     calcFuseDraw(); calcVE(); calcTrim(); calcCAN(); calcVDrop();
-    initIntroAudio();
+    initLayoutControls();
+    applyLayout(true);
   </script>
 </body>
 </html>
-```
