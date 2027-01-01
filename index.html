@@ -7,21 +7,82 @@
   <title>TechDiag Pro — Guided Automotive Diagnostics</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: rgba(22, 27, 34, 0.94);
-      --panel-alt: #1c232d;
-      --border: #2c3544;
-      --text: #e6edf3;
-      --muted: #8b949e;
+      --bg: #07090e;
+      --panel: rgba(16, 20, 28, 0.94);
+      --panel-alt: #181d27;
+      --border: #3a1d24;
+      --accent: #ff2a43;
+      --accent-dark: #991b1b;
+      --accent-glow: rgba(255, 42, 67, 0.25);
+      --text: #eef2f6;
+      --muted: #94a3b8;
       --amber: #f59e0b;
       --cyan: #38bdf8;
       --green: #22c55e;
-      --red: #ef4444;
+      --red: #ff3b4e;
+      --btn-text: #ffffff;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+
+    /* THEME 1: CYBER-HUD RED (Tactical Grid + Glowing Red Corner Brackets + Chamfers) */
+    body.theme-cyber {
+      --bg: #06080c;
+      --panel: rgba(13, 17, 24, 0.94);
+      --panel-alt: #171b24;
+      --border: rgba(255, 42, 67, 0.35);
+      --accent: #ff2a43;
+      --accent-glow: rgba(255, 42, 67, 0.28);
+      --amber: #ff4757;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(255, 42, 67, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 42, 67, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* THEME 2: SHOP CARBON & CRIMSON (Carbon Fiber Weave + Metallic Steel/Red Frames) */
+    body.theme-carbon {
+      --bg: #0b0b0e;
+      --panel: rgba(22, 22, 26, 0.95);
+      --panel-alt: #24242b;
+      --border: #3f3f4a;
+      --accent: #dc2626;
+      --accent-glow: rgba(220, 38, 38, 0.28);
+      --amber: #ef4444;
+      background-color: #0b0b0e;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 6px),
+        repeating-linear-gradient(-45deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 2px, transparent 2px, transparent 6px);
+    }
+
+    /* THEME 3: DUAL-CORE TELEMETRY (Neon Red + Electric Cyan + Scanlines) */
+    body.theme-dual {
+      --bg: #050a12;
+      --panel: rgba(11, 18, 30, 0.93);
+      --panel-alt: #132033;
+      --border: rgba(56, 189, 248, 0.3);
+      --accent: #ff2e54;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --amber: #ff3860;
+      background-color: #050a12;
+      background-image: repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 4px);
+    }
+
+    /* THEME 4: STEALTH SUPERCAR DASH (Matte Graphite + Sleek Ruby Hairline Glow) */
+    body.theme-stealth {
+      --bg: #0b0c10;
+      --panel: rgba(19, 20, 26, 0.95);
+      --panel-alt: #1c1e26;
+      --border: rgba(225, 29, 72, 0.42);
+      --accent: #e11d48;
+      --accent-glow: rgba(225, 29, 72, 0.2);
+      --amber: #fb7185;
+      background: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.14), transparent 55%), #0b0c10;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh; }
+    body { margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.45; min-height: 100vh; }
 
     #makeWatermark {
       position: fixed;
@@ -38,8 +99,9 @@
 
     header, .container { position: relative; z-index: 1; }
     header {
-      background: rgba(9, 13, 19, 0.96);
-      border-bottom: 1px solid var(--border);
+      background: rgba(8, 10, 15, 0.95);
+      border-bottom: 2px solid var(--accent);
+      box-shadow: 0 2px 18px var(--accent-glow);
       padding: 10px 14px;
       display: flex;
       flex-wrap: wrap;
@@ -49,44 +111,113 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(8px);
     }
     .brand { display: flex; align-items: center; gap: 8px; }
-    .badge { background: var(--amber); color: #090d13; font-weight: 800; font-size: 0.72rem; padding: 4px 7px; border-radius: 4px; }
-    .brand h1 { margin: 0; font-size: 1rem; }
+    .badge {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 5px 9px;
+      letter-spacing: 0.06em;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
 
     input, select, textarea, button { font-family: inherit; font-size: 16px; }
     input, select, textarea {
-      background: #0b0f15;
+      background: #080b10;
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 6px;
       padding: 10px 12px;
       width: 100%;
     }
-    input:focus, select:focus, textarea:focus { outline: 1px solid var(--cyan); border-color: var(--cyan); }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
 
     button {
       background: var(--panel-alt);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 6px;
       padding: 10px 14px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.92rem;
+      transition: 0.15s ease;
     }
-    button.primary { background: var(--amber); color: #090d13; border-color: var(--amber); }
-    button.good { background: rgba(34, 197, 94, 0.18); border: 2px solid var(--green); color: #86efac; }
-    button.bad { background: rgba(239, 68, 68, 0.18); border: 2px solid var(--red); color: #fca5a5; }
-    button.info { background: rgba(56, 189, 248, 0.15); border-color: var(--cyan); color: #bae6fd; }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #9f1239);
+      color: var(--btn-text);
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    body.theme-cyber button.primary,
+    body.theme-dual button.primary {
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      border-radius: 0;
+    }
+    button.good { background: rgba(34, 197, 94, 0.16); border: 2px solid var(--green); color: #86efac; }
+    button.bad { background: rgba(255, 42, 67, 0.18); border: 2px solid var(--red); color: #fecaca; }
+    button.info { background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: #bae6fd; }
     button.sm { padding: 7px 10px; font-size: 0.82rem; }
 
     .container { max-width: 1240px; margin: 0 auto; padding: 12px; }
     .hidden { display: none !important; }
 
     .intake-wrap { max-width: 680px; margin: 18px auto; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; backdrop-filter: blur(4px); }
+
+    /* FUTURISTIC HUD FRAMES ON ALL CARDS */
+    .card {
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(255, 42, 67, 0.03);
+      /* 4-corner glowing futuristic HUD reticles */
+      background-image:
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent));
+      background-repeat: no-repeat;
+      background-size: 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px, 16px 2px, 2px 16px;
+      background-position: top left, top left, top right, top right, bottom left, bottom left, bottom right, bottom right;
+    }
+
+    body.theme-carbon .card {
+      border-top: 3px solid var(--accent);
+      background-size: 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px, 10px 2px, 2px 10px;
+    }
+    body.theme-dual .card {
+      background-image:
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--cyan), var(--cyan)),
+        linear-gradient(var(--cyan), var(--cyan)),
+        linear-gradient(var(--cyan), var(--cyan)),
+        linear-gradient(var(--cyan), var(--cyan)),
+        linear-gradient(var(--accent), var(--accent)),
+        linear-gradient(var(--accent), var(--accent));
+    }
+    body.theme-stealth .card {
+      border-radius: 12px;
+      background-size: 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.5), 0 0 12px rgba(225, 29, 72, 0.08);
+    }
+
     .card h2, .card h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     details.collapsible { padding: 0; overflow: hidden; }
@@ -104,9 +235,9 @@
     }
     details.collapsible > summary.collapse-head::-webkit-details-marker { display: none; }
     .collapse-title { display: flex; align-items: center; gap: 8px; }
-    .chev { color: var(--amber); font-size: 0.82rem; transition: transform 0.2s ease; display: inline-block; }
+    .chev { color: var(--accent); font-size: 0.82rem; transition: transform 0.2s ease; display: inline-block; }
     details.collapsible[open] > summary .chev { transform: rotate(90deg); }
-    details.collapsible[open] > summary { border-bottom: 1px solid var(--border); background: rgba(28, 35, 45, 0.45); }
+    details.collapsible[open] > summary { border-bottom: 1px solid var(--border); background: rgba(255, 42, 67, 0.07); }
     .collapse-body { padding: 14px; }
 
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(305px, 1fr)); gap: 12px; }
@@ -115,50 +246,43 @@
     @media (min-width: 640px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
 
     .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+    .field label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
 
-    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #0b0f15; color: var(--cyan); display: inline-block; }
-    .tag.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); }
-    .tag.danger { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); }
+    .tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); background: #080b10; color: var(--cyan); display: inline-block; }
+    .tag.warn { color: #fecaca; border-color: rgba(255, 42, 67, 0.55); background: rgba(255, 42, 67, 0.14); }
+    .tag.danger { color: #fca5a5; border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.16); }
     .tag.ok { color: #86efac; border-color: rgba(34,197,94,0.45); }
 
-    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.8rem; background: #0b0f15; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; text-decoration: none; }
-    .pill.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.1); }
-    .pill.yt { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.12); }
+    .pill { display: inline-block; padding: 5px 10px; margin: 3px 4px 3px 0; border-radius: 6px; font-size: 0.8rem; background: #080b10; border: 1px solid var(--border); color: var(--cyan); cursor: pointer; text-decoration: none; }
+    .pill.active { border-color: var(--accent); color: #fecaca; background: rgba(255, 42, 67, 0.16); }
+    .pill.yt { border-color: rgba(255,42,67,0.6); color: #fecaca; background: rgba(255,42,67,0.14); }
 
-    .alert { padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
-    .alert.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
-    .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.1); }
+    .alert { padding: 10px 12px; border-radius: 6px; border-left: 4px solid var(--cyan); background: rgba(56, 189, 248, 0.08); margin-bottom: 10px; font-size: 0.9rem; }
+    .alert.warn { border-left-color: var(--accent); background: rgba(255, 42, 67, 0.1); }
+    .alert.danger { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
     .alert.ok { border-left-color: var(--green); background: rgba(34, 197, 94, 0.1); }
 
     .ai-insight {
       padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      background: rgba(245, 158, 11, 0.08);
+      border-radius: 6px;
+      border: 1px solid rgba(255, 42, 67, 0.45);
+      background: rgba(255, 42, 67, 0.08);
       margin-bottom: 10px;
       font-size: 0.88rem;
     }
 
-    /* Step-by-step Pinpoint Card */
     .step-card {
-      background: #0b0f15;
+      background: #080b10;
       border: 1px solid var(--border);
-      border-left: 4px solid var(--amber);
+      border-left: 4px solid var(--accent);
       border-radius: 8px;
       padding: 14px;
       margin-bottom: 10px;
     }
-    .step-list {
-      margin: 8px 0 10px 18px;
-      padding: 0;
-    }
-    .step-list li {
-      margin-bottom: 6px;
-      font-size: 0.94rem;
-    }
+    .step-list { margin: 8px 0 10px 18px; padding: 0; }
+    .step-list li { margin-bottom: 6px; font-size: 0.94rem; }
     .step-log-row {
-      background: #0b0f15;
+      background: #080b10;
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 8px 10px;
@@ -166,26 +290,26 @@
       font-size: 0.84rem;
     }
 
-    .cause-bar-bg { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+    .cause-bar-bg { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
     .progress { height: 6px; background: #1e2633; border-radius: 4px; overflow: hidden; margin: 6px 0; }
-    .progress > div { height: 100%; background: var(--amber); transition: width 0.25s ease; }
+    .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), #f59e0b); transition: width 0.25s ease; }
 
-    .complaint-card { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 9px; }
+    .complaint-card { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 11px; margin-bottom: 9px; }
     .complaint-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid #1e2633; }
     .complaint-body { font-size: 0.87rem; color: #d0d7de; }
-    .complaint-body mark { background: rgba(245,158,11,0.28); color: #fde68a; padding: 0 3px; border-radius: 3px; }
+    .complaint-body mark { background: rgba(255,42,67,0.32); color: #fecaca; padding: 0 3px; border-radius: 3px; }
     details.report-more summary { cursor: pointer; color: var(--cyan); font-size: 0.8rem; margin-top: 6px; }
 
-    .svg-wrap { background: #090d13; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
+    .svg-wrap { background: #070a0f; border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow-x: auto; margin-bottom: 10px; }
     .svg-wrap svg { width: 100%; min-width: 310px; height: auto; display: block; }
 
-    .item { background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+    .item { background: #080b10; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.88rem; }
     .muted { color: var(--muted); font-size: 0.84rem; }
     .mono { font-family: var(--mono); }
     a { color: var(--cyan); }
 
     .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .subtabs button.active { border-color: var(--amber); color: var(--amber); }
+    .subtabs button.active { border-color: var(--accent); color: #fecaca; background: rgba(255,42,67,0.16); }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; display: block; overflow-x: auto; }
     th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: left; }
@@ -205,7 +329,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: #0b0f15;
+      background: #080b10;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
@@ -220,7 +344,6 @@
       display: block;
     }
 
-    /* Clean Screenshot-Ready 3-C Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -243,12 +366,12 @@
       box-shadow: 0 12px 40px rgba(0,0,0,0.6);
     }
     .ss-head { border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; margin-bottom: 10px; }
-    .ss-block { margin-bottom: 10px; padding: 8px 10px; background: #f3f4f6; border-radius: 6px; border-left: 4px solid #d97706; }
+    .ss-block { margin-bottom: 10px; padding: 8px 10px; background: #f3f4f6; border-radius: 6px; border-left: 4px solid #dc2626; }
     .ss-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: #4b5563; letter-spacing: 0.04em; }
     .ss-val { font-size: 0.92rem; margin-top: 2px; white-space: pre-wrap; }
   </style>
 </head>
-<body>
+<body class="theme-cyber">
   <div id="makeWatermark" aria-hidden="true"></div>
   <audio id="bgMusic" loop preload="auto" playsinline></audio>
 
@@ -259,12 +382,27 @@
     </div>
     <div style="display:flex; gap:6px; flex-wrap:wrap;">
       <button id="btnNewConcern" class="sm hidden" onclick="resetToIntake()">&larr; New</button>
+      <button class="sm" onclick="toggleSection('themePickerView')">&#127912; Theme</button>
       <button class="sm info" onclick="toggleSection('toolsView')">Calculators</button>
-      <button class="sm" onclick="toggleSection('settingsView')">&#128274; Shop PIN</button>
+      <button class="sm" onclick="toggleSection('settingsView')">&#128274; PIN</button>
     </div>
   </header>
 
   <div class="container">
+    <!-- LIVE FUTURISTIC THEME PICKER -->
+    <section id="themePickerView" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0;">Choose Futuristic Red Style</h2>
+        <button class="sm" onclick="toggleSection('themePickerView')">Done</button>
+      </div>
+      <div class="grid-2">
+        <button id="btn-theme-cyber" class="sm" onclick="setTheme('theme-cyber')">1. Cyber-HUD Red (Tech Grid + Brackets)</button>
+        <button id="btn-theme-carbon" class="sm" onclick="setTheme('theme-carbon')">2. Shop Carbon &amp; Crimson (Tool Tablet)</button>
+        <button id="btn-theme-dual" class="sm" onclick="setTheme('theme-dual')">3. Dual-Core Telemetry (Red + Cyan HUD)</button>
+        <button id="btn-theme-stealth" class="sm" onclick="setTheme('theme-stealth')">4. Stealth Supercar Dash (Matte Ruby Glow)</button>
+      </div>
+    </section>
+
     <!-- SHOP PIN & SETTINGS -->
     <section id="settingsView" class="card hidden">
       <h2>Shop AI Access &amp; PIN <span class="tag ok">CLOUDFLARE RELAY v2</span></h2>
@@ -368,7 +506,7 @@
     <!-- VIEW 0: WELCOME LANDING PAGE -->
     <section id="welcomeView" class="intake-wrap">
       <div class="card" style="text-align:center; padding:24px 18px;">
-        <div class="tag warn" style="margin-bottom:10px;">MASTER TECHNICIAN WORKBENCH</div>
+        <div class="tag warn" style="margin-bottom:10px;">SYS::MASTER TECHNICIAN WORKBENCH</div>
         <h2 style="justify-content:center; font-size:1.45rem; margin-bottom:6px;">Welcome to TechDiag Pro</h2>
         <p class="muted" style="margin-top:0;">
           Step-by-step pinpoint diagnostics, VIN &amp; DTC photo recognition, live NHTSA field intelligence, wiring &amp; location schematics, torque/fluid specs, and 3-C repair reporting.
@@ -400,10 +538,9 @@
     <!-- VIEW 1: VEHICLE & CONCERN ENTRY -->
     <section id="intakeView" class="intake-wrap hidden">
       <div class="card">
-        <h2>Vehicle &amp; Concern Entry <span class="tag">VIN PHOTO + DTC PHOTO</span></h2>
+        <h2>Vehicle &amp; Concern Entry <span class="tag warn">VIN + DTC PHOTO</span></h2>
 
-        <!-- VIN ENTRY + PHOTO SCAN RIGHT ON HOME PAGE -->
-        <div class="field" style="background:#0b0f15; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:12px;">
+        <div class="field" style="background:#080b10; border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
             <label style="margin:0;">Quick VIN Decode (Optional — Auto-Fills Vehicle)</label>
             <button type="button" class="sm info" onclick="$('intakeVinPhotoInput').click()">&#128247; Photo VIN</button>
@@ -487,7 +624,6 @@
       </div>
 
       <div class="grid-2">
-        <!-- LEFT COLUMN: STEP-BY-STEP PINPOINT WORKFLOW -->
         <div>
           <details id="secSteps" class="card collapsible" open>
             <summary class="collapse-head">
@@ -512,14 +648,13 @@
           <details id="secRanked" class="card collapsible" open>
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Ranked Possibilities</span>
-              <span class="tag">LIVE NARROWING</span>
+              <span class="tag warn">LIVE NARROWING</span>
             </summary>
             <div class="collapse-body">
               <div id="rankedCausesBox" class="muted"></div>
             </div>
           </details>
 
-          <!-- SIMPLIFIED 3-C STORY, SCREENSHOT VIEW & DOWNLOAD -->
           <details id="secStory" class="card collapsible" open>
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Save, Verify &amp; 3-C Story</span>
@@ -539,7 +674,6 @@
           </details>
         </div>
 
-        <!-- RIGHT COLUMN: ALL COLLAPSIBLE REFERENCE TABS (START COLLAPSED) -->
         <div>
           <details id="secVin" class="card collapsible start-collapsed">
             <summary class="collapse-head">
@@ -656,11 +790,10 @@
             </div>
           </details>
 
-          <!-- MOVED BELOW OPEN RECALLS TAB -->
           <details id="secYoutube" class="card collapsible start-collapsed">
             <summary class="collapse-head">
               <span class="collapse-title"><span class="chev">&#9654;</span> Related Repair Videos</span>
-              <span class="tag" style="color:#fca5a5; border-color:rgba(239,68,68,0.45);">YOUTUBE</span>
+              <span class="tag warn">YOUTUBE</span>
             </summary>
             <div class="collapse-body">
               <div id="youtubeBox" class="muted">Loading related repair videos...</div>
@@ -709,9 +842,21 @@
     const PIN_STORE = "techdiag_shop_pin_v1";
     const KEYS_STORE = "techdiag_mobile_keys_v1";
     const FIXES_STORE = "techdiag_mobile_fixes_v1";
+    const THEME_STORE = "techdiag_theme_v1";
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+
+    // ====== THEME SWITCHER ======
+    function setTheme(themeName) {
+      document.body.className = themeName;
+      localStorage.setItem(THEME_STORE, themeName);
+      ["theme-cyber", "theme-carbon", "theme-dual", "theme-stealth"].forEach(t => {
+        const b = $("btn-" + t);
+        if (b) b.className = t === themeName ? "sm primary" : "sm";
+      });
+    }
+    setTheme(localStorage.getItem(THEME_STORE) || "theme-cyber");
 
     let activeCase = { year: "", make: "", model: "", engine: "", concern: "", vin: "" };
     let activeSpeedMode = "fast";
@@ -727,7 +872,6 @@
     let activeComplaintFilter = "MATCHED";
     let pendingAiAction = null;
 
-    // ====== WELCOME & INTRO AUDIO ======
     let introAvailable = false;
     let introMuted = false;
     const bgAudio = $("bgMusic");
@@ -824,7 +968,6 @@
       if (introAvailable && !introMuted && bgAudio.paused && onPreDiag) tryPlayIntroAudio();
     });
 
-    // ====== STORAGE & HELPERS ======
     function loadPin() { return localStorage.getItem(PIN_STORE) || ""; }
     function savePinVal(p) { localStorage.setItem(PIN_STORE, p.trim()); $("shopPinSetting").value = p.trim(); }
     function ensurePinForIntake() {
@@ -868,7 +1011,6 @@
       return [...new Set(concern.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !stop.has(w)))];
     }
 
-    // ====== IMAGE COMPRESSION + PHOTO SCANNERS (INTAKE VIN & DTCs + TAB VIN) ======
     function compressImageToBase64(file, maxW = 1280) {
       return new Promise((resolve, reject) => {
         const img = new Image();
@@ -1006,7 +1148,6 @@ Return STRICT JSON ONLY:
       }
     }
 
-    // ====== MAKE LOGO WATERMARK ======
     function updateMakeLogo(makeRaw) {
       const box = $("makeWatermark");
       const m = (makeRaw || "").trim().toLowerCase();
@@ -1058,7 +1199,6 @@ Return STRICT JSON ONLY:
       box.innerHTML = `<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">${svgBody}</svg>`;
     }
 
-    // ====== VERIFY VIN TAB ======
     let decodedVinData = null;
     async function decodeAndVerifyVin() {
       const vin = $("verifyVinInput").value.trim().toUpperCase();
@@ -1097,7 +1237,6 @@ Return STRICT JSON ONLY:
       startInvestigation(true, activeSpeedMode);
     }
 
-    // ====== TORQUE SPECS & FLUID CAPACITIES ======
     async function lookupSpecsAI(topic) {
       const cleanTopic = (topic || "").trim() || "General Engine Oil, Coolant, Transmission & Wheel Lug Specs";
       $("specTopicInput").value = cleanTopic;
@@ -1121,7 +1260,7 @@ Return STRICT JSON ONLY:
         }
         if (res.torques?.length) {
           html += `<div style="margin:8px 0 4px;"><strong>Torque Specifications:</strong></div>` +
-            res.torques.map(t => `<div class="item"><strong>${esc(t.fastener)}:</strong> <span class="mono" style="color:var(--amber);">${esc(t.spec)}</span></div>`).join("");
+            res.torques.map(t => `<div class="item"><strong>${esc(t.fastener)}:</strong> <span class="mono" style="color:var(--accent);">${esc(t.spec)}</span></div>`).join("");
         }
         if (res.note) html += `<div class="alert warn" style="margin-bottom:0;">${esc(res.note)}</div>`;
         $("specsAiResult").innerHTML = html || `<div class="muted">No specs returned—try rewording the part.</div>`;
@@ -1133,7 +1272,6 @@ Return STRICT JSON ONLY:
       }
     }
 
-    // ====== LOCATIONS, EXPLODED VIEWS & YOUTUBE ======
     const LOCATION_MAPS = {
       crank_nostart: {
         title: "No-Start Component Locator",
@@ -1328,7 +1466,6 @@ Return STRICT JSON ONLY:
         </div>`;
     }
 
-    // ====== STEP-BY-STEP LOCAL FALLBACK TREES ======
     const TREES = {
       crank_nostart: {
         label: "Crank / No-Start",
@@ -1494,7 +1631,6 @@ Return STRICT JSON ONLY:
     TREES.hv_isolation = TREES.can_bus;
 
     let activeTreeKey = "crank_nostart";
-    let localStepIdx = 0;
 
     function matchConcernTree(concern) {
       const c = concern.toLowerCase();
@@ -1556,7 +1692,6 @@ Return STRICT JSON ONLY:
       setIns("aiSavedInsight", "Saved Fix Match", ins.savedFixAlert);
     }
 
-    // ====== MAIN INVESTIGATION ======
     async function startInvestigation(preserveSteps = false, speedMode = "fast") {
       const year = $("inYear").value.trim(), make = $("inMake").value.trim(),
             model = $("inModel").value.trim(), engine = $("inEngine").value.trim(),
@@ -1698,7 +1833,6 @@ Return STRICT JSON ONLY:
       startInvestigation(true, activeSpeedMode);
     }
 
-    // ====== CLOUDFLARE WORKER AI CALL ======
     async function callWorkerAi(promptText, mode = "fast", imageBase64 = null, mimeType = "image/jpeg") {
       const pin = loadPin();
       const bodyObj = { prompt: promptText, mode };
@@ -1741,7 +1875,6 @@ Return STRICT JSON ONLY:
       await runWorkerAiStep(retry?.result || null, retry?.meas || null, activeSpeedMode);
     }
 
-    // ====== STEP-BY-STEP PINPOINT ENGINE (AI + STRUCTURED INSTRUCTIONS) ======
     async function runWorkerAiStep(lastResult = null, lastMeas = null, mode = "fast") {
       if (lastResult && currentStepObj) {
         stepHistory.push({
@@ -1886,7 +2019,7 @@ Return STRICT JSON ONLY:
       $("activeStepBox").innerHTML = `
         <div class="step-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-            <strong style="color:var(--amber);">Step ${stepNum}: ${esc(step.title || "Pinpoint Check")}</strong>
+            <strong style="color:var(--accent);">Step ${stepNum}: ${esc(step.title || "Pinpoint Check")}</strong>
             <span class="tag">${esc(step.tool || "DVOM / Scan Tool")}</span>
           </div>
           <ol class="step-list">${listHtml}</ol>
@@ -1944,10 +2077,8 @@ Return STRICT JSON ONLY:
           </div>`).join("");
     }
 
-    // ====== LOCAL STEP FALLBACK ======
     function initLocalSteps(matchedTree) {
       activeTreeKey = TREES[matchedTree] ? matchedTree : "crank_nostart";
-      localStepIdx = 0;
       const tree = TREES[activeTreeKey];
       rankedCauses = tree.suspects.map(s => ({ id: s.id, cause: s.name, confidence: s.score, confirmTest: s.test }));
       currentStepObj = tree.steps[0];
@@ -1977,7 +2108,6 @@ Return STRICT JSON ONLY:
       buildStory();
     }
 
-    // ====== ON-DEMAND AI TAB DEEP DIVE ======
     async function aiDeepDiveTab(tabType) {
       const targetId = tabType === "recalls" ? "aiRecallsDeepDive" : tabType === "complaints" ? "aiComplaintsDeepDive" : "aiWebDeepDive";
       const box = $(targetId);
@@ -2008,7 +2138,6 @@ Return STRICT JSON ONLY:
       }
     }
 
-    // ====== STRUCTURED COMPLAINTS ======
     function formatSentenceCase(txt) {
       if (!txt) return "";
       return txt.toLowerCase()
@@ -2088,14 +2217,13 @@ Return STRICT JSON ONLY:
         <div class="cause-bar-bg">
           <div style="display:flex; justify-content:space-between; font-weight:600; gap:8px;">
             <span>${esc(c.cause)}</span>
-            <span class="mono" style="color:var(--amber);">${Math.round(c.confidence)}%</span>
+            <span class="mono" style="color:var(--accent);">${Math.round(c.confidence)}%</span>
           </div>
           <div class="progress"><div style="width:${Math.min(100, Math.max(3, c.confidence))}%"></div></div>
           <div class="muted">${esc(c.why || ("Check: " + (c.confirmTest || "")))}</div>
         </div>`).join("");
     }
 
-    // ====== SIMPLIFIED 3-C STORY, DOWNLOAD & SCREENSHOT MODAL ======
     function getTestsSummaryLines() {
       if (!stepHistory.length) return ["No pinpoint checks recorded."];
       return stepHistory.map(s => `${s.stepNum}. ${s.title}: ${s.result}${s.measurement ? " (" + s.measurement + ")" : ""}`);
@@ -2165,7 +2293,6 @@ Return STRICT JSON ONLY:
       alert("Saved to your phone's fix database!");
     }
 
-    // ====== BAY CALCULATORS ======
     const FUSE_RES_MOHM = {
       MINI:   { "2": 55.6, "3": 33.75, "5": 17.75, "7.5": 10.85, "10": 7.50, "15": 4.80, "20": 3.40, "25": 2.60, "30": 2.05 },
       ATO:    { "2": 53.5, "3": 31.1, "5": 17.85, "7.5": 10.91, "10": 7.70, "15": 4.80, "20": 3.38, "25": 2.52, "30": 1.97, "40": 1.44 },
@@ -2230,3 +2357,4 @@ Return STRICT JSON ONLY:
   </script>
 </body>
 </html>
+```
